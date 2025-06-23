@@ -18,6 +18,7 @@ export function Card({
     >
       <h2 className="mb-3 text-2xl font-semibold">
         {title}{" "}
+        <p className="text-exchange-primary underline">TESTING</p>
         <span className="inline-block transition-transform group-hover:translate-x-1 motion-reduce:transform-none">
           -&gt;
         </span>

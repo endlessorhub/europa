@@ -1,7 +1,7 @@
 import Image from "next/image";
-import { Card } from "@repo/ui/card";
-import { Gradient } from "@repo/ui/gradient";
-import { TurborepoLogo } from "@repo/ui/turborepo-logo";
+import { Card } from "@europa/ui/card";
+import { Gradient } from "@europa/ui/gradient";
+import { TurborepoLogo } from "@europa/ui/turborepo-logo";
 
 const LINKS = [
   {
@@ -110,6 +110,8 @@ export default function Page() {
             {description}
           </Card>
         ))}
+
+<p className="text-exchange-primary underline">TESTING</p>
       </div>
     </main>
   );
