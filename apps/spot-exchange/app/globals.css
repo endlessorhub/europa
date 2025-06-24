@@ -1,6 +1,9 @@
-@import "tailwindcss";
-@import "@europa/tailwind-config";
+/* Import UI package styles */
 @import "@europa/ui/styles.css";
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
 @layer base {
   :root {
@@ -49,45 +52,7 @@
   }
 }
 
-p {
-  @apply underline;
-}
-
-* {
-  /* @apply border-border; */
-}
-
-body {
-  /* @apply bg-exchange-bg text-exchange-text-primary; */
-}
-
-@layer components {
-  .exchange-card {
-    /* @apply bg-exchange-bg-light border border-exchange-border rounded-md; */
-  }
-
-  .exchange-tab {
-    /* @apply data-[state=active]:bg-exchange-bg-lighter data-[state=active]:text-exchange-text-primary; */
-  }
-
-  .exchange-input {
-    /* @apply bg-exchange-bg-lighter border-exchange-border text-exchange-text-primary focus:border-exchange-primary; */
-  }
-
-  .exchange-table-row {
-    /* @apply border-b border-exchange-border hover:bg-exchange-bg-lighter; */
-  }
-
-  .exchange-gradient-text {
-    /* @apply bg-gradient-to-r from-exchange-primary to-exchange-secondary bg-clip-text text-transparent; */
-  }
-
-  .widget-header {
-    /* @apply cursor-default; */
-  }
-}
-
-/* @layer base {
+@layer base {
   * {
     @apply border-border;
   }
@@ -120,4 +85,4 @@ body {
   .widget-header {
     @apply cursor-default;
   }
-}  */
+}

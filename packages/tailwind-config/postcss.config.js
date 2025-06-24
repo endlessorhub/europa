@@ -1,6 +1,10 @@
-// Optional PostCSS configuration for applications that need it
-export const postcssConfig = {
+/** @type {import('postcss-load-config').Config} */
+const postcssConfig = {
   plugins: {
-    "@tailwindcss/postcss": {},
+    tailwindcss: {},
+    autoprefixer: {},
   },
-};
+}
+
+export default postcssConfig
+export { postcssConfig }

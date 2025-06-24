@@ -14,7 +14,7 @@ export function SubHeader({ selectedAsset, onAssetChange }: SubHeaderProps) {
   return (
     <div className="w-full border-b border-exchange-border bg-exchange-bg-light">
       <div className="container px-4">
-        <div className="flex flex-col md:flex-row items-start md:items-center justify-between py-2">
+        <div className="flex md:flex-row items-start md:items-center justify-between py-2">
           <div className="flex items-center gap-4">
             <AssetSelector selectedAsset={selectedAsset} onAssetChange={onAssetChange} />
             <AssetsOverview selectedAsset={selectedAsset} />

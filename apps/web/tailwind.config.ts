@@ -8,6 +8,6 @@ const config: Config = {
     "./components/**/*.{ts,tsx}",
     "../../packages/ui/src/**/*.{ts,tsx}",
   ],
-} as unknown as Config
+}
 
 export default config 
