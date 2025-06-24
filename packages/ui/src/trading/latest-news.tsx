@@ -111,7 +111,7 @@ export default function LatestNews() {
                 <a href={item.link} target="_blank" rel="noopener noreferrer" className="block">
                   <div className="flex justify-between items-start mb-1">
                     <h3 className="text-sm font-medium line-clamp-2">{item.title}</h3>
-                    <ExternalLink className="h-3.5 w-3.5 flex-shrink-0 ml-2 text-exchange-text-secondary" />
+                    <ExternalLink className="h-3.5 w-3.5 shrink-0 ml-2 text-exchange-text-secondary" />
                   </div>
                   <p className="text-xs text-exchange-text-secondary line-clamp-2 mb-1">
                     {item.contentSnippet || "Read more..."}

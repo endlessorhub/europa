@@ -13,10 +13,10 @@
   },
   "license": "MIT",
   "scripts": {
-    "build:styles": "tailwindcss -i ./src/styles.css -o ./dist/index.css",
+    "build:styles": "postcss ./src/styles.css -o ./dist/index.css",
     "build:components": "tsc",
     "check-types": "tsc --noEmit",
-    "dev:styles": "tailwindcss -i ./src/styles.css -o ./dist/index.css --watch",
+    "dev:styles": "postcss ./src/styles.css -o ./dist/index.css --watch",
     "dev:components": "tsc --watch",
     "lint": "eslint src --max-warnings 0"
   },
@@ -85,7 +85,7 @@
     "eslint": "^9.27.0",
     "postcss": "^8",
     "postcss-cli": "^11",
-    "tailwindcss": "^3.4.14",
+    "tailwindcss": "^4.1.10",
     "typescript": "5.8.2"
   }
 }
