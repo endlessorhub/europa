@@ -31,6 +31,8 @@ yarn-error.log*
 
 # turbo
 .turbo
+.bun-cache
+.vscode
 
 # ui
 dist/

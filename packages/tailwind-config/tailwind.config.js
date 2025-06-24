@@ -1,9 +1,12 @@
 /** @type {import('tailwindcss').Config} */
-import animate from "tailwindcss-animate"
-
-export default config = {
+const config = {
   darkMode: ["class"],
-  content: [],
+  content: [
+    "./src/**/*.{js,ts,jsx,tsx,mdx}",
+    "./app/**/*.{js,ts,jsx,tsx,mdx}",
+    "./pages/**/*.{js,ts,jsx,tsx,mdx}",
+    "./components/**/*.{js,ts,jsx,tsx,mdx}",
+  ],
   theme: {
     container: {
       center: true,
@@ -84,5 +87,7 @@ export default config = {
       },
     },
   },
-  plugins: [animate],
-} 
+  plugins: [require("tailwindcss-animate")],
+}
+
+export default config 

@@ -32,13 +32,14 @@ export default function TradingInterface() {
   const { trades } = useTradesWebsocket(selectedAsset.id);
 
   return (
-    <ThemeProvider
-      attribute="class"
-      defaultTheme="dark"
-      enableSystem={false}
-      disableTransitionOnChange
-    >
-      <div className="flex flex-col">
+    <div suppressHydrationWarning>
+      <ThemeProvider
+        attribute="class"
+        defaultTheme="dark"
+        enableSystem={false}
+        disableTransitionOnChange
+      >
+        <div className="flex flex-col">
         <SubHeader selectedAsset={selectedAsset} onAssetChange={setSelectedAsset} />
 
         <div className="container px-4 py-3">
@@ -135,5 +136,6 @@ export default function TradingInterface() {
         </div>
       </div>
     </ThemeProvider>
+    </div>
   )
 }

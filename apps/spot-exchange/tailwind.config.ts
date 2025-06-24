@@ -9,6 +9,6 @@ const config: Config = {
     "./app/**/*.{ts,tsx}",
     "*.{js,ts,jsx,tsx,mdx}",
   ]
-} as unknown as Config
+}
 
 export default config 
