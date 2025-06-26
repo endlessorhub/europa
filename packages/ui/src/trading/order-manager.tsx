@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../atoms/tabs"
 import { Button } from "../atoms/button"
 import type { Order } from "@europa/types"
@@ -70,8 +70,17 @@ const mockOrderHistory: Order[] = [
 export default function OrderManager() {
   const [openOrders, setOpenOrders] = useState<Order[]>(mockOpenOrders)
   const [orderHistory, setOrderHistory] = useState<Order[]>(mockOrderHistory)
+  const [isMounted, setIsMounted] = useState(false)
+
+  useEffect(() => {
+    setIsMounted(true)
+  }, [])
 
   const formatDate = (timestamp: number) => {
+    if (!isMounted) {
+      // Return a simple format for SSR to avoid hydration mismatch
+      return new Date(timestamp).toISOString().slice(0, 16).replace('T', ' ')
+    }
     return new Date(timestamp).toLocaleString("en-US", {
       month: "short",
       day: "numeric",
@@ -82,6 +91,10 @@ export default function OrderManager() {
   }
 
   const formatNumber = (num: number, decimals = 2) => {
+    if (!isMounted) {
+      // Return a simple format for SSR
+      return num.toFixed(decimals)
+    }
     return num.toLocaleString("en-US", {
       minimumFractionDigits: decimals,
       maximumFractionDigits: decimals,
@@ -167,7 +180,7 @@ export default function OrderManager() {
                     <td className="px-3 py-2 text-sm text-right">{formatNumber(order.price)}</td>
                     <td className="px-3 py-2 text-sm text-right">{formatNumber(order.amount, 6)}</td>
                     <td className="px-3 py-2 text-sm text-right">
-                      {formatNumber(order.filled, 6)} ({Math.round((order.filled / order.amount) * 100)}%)
+                      {formatNumber(order.filled, 6)} ({isMounted ? Math.round((order.filled / order.amount) * 100) : ((order.filled / order.amount) * 100).toFixed(0)}%)
                     </td>
                     <td className="px-3 py-2 text-sm text-right">
                       <Button
