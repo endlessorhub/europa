@@ -1,3 +1,3 @@
-const { postcssConfig } = require("@europa/tailwind-config/postcss");
+import { postcssConfig } from "@europa/tailwind-config/postcss";
 
-module.exports = postcssConfig;
+export default postcssConfig;

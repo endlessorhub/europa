@@ -6,5 +6,5 @@ const postcssConfig = {
   },
 }
 
-module.exports = postcssConfig;
-module.exports.postcssConfig = postcssConfig;
+export default postcssConfig;
+export { postcssConfig };
