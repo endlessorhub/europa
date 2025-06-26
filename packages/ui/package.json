@@ -13,10 +13,10 @@
   },
   "license": "MIT",
   "scripts": {
-    "build:styles": "postcss ./src/styles.css -o ./dist/index.css",
+    "build:styles": "postcss ./src/styles.css -o ./dist/index.css --config ./postcss.config.mjs",
     "build:components": "tsc",
     "check-types": "tsc --noEmit",
-    "dev:styles": "postcss ./src/styles.css -o ./dist/index.css --watch",
+    "dev:styles": "postcss ./src/styles.css -o ./dist/index.css --watch --config ./postcss.config.mjs",
     "dev:components": "tsc --watch",
     "lint": "eslint src --max-warnings 0"
   },
