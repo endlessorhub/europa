@@ -81,11 +81,11 @@ export default function TradingInterface() {
               </div>
               <div className="w-full h-[350px] overflow-auto">
                 <ClientOnly fallback={<div className="flex items-center justify-center h-full text-sm text-exchange-text-secondary">Loading orderbook...</div>}>
-                  <Orderbook
-                    asks={asks}
-                    bids={bids}
-                    status={status}
-                  />
+                <Orderbook
+                  asks={asks}
+                  bids={bids}
+                  status={status}
+                />
                 </ClientOnly>
               </div>
             </div>
@@ -97,7 +97,7 @@ export default function TradingInterface() {
               </div>
               <div className="w-full h-[350px] overflow-auto">
                 <ClientOnly fallback={<div className="flex items-center justify-center h-full text-sm text-exchange-text-secondary">Loading trades...</div>}>
-                  <RecentTrades trades={trades} />
+                <RecentTrades trades={trades} />
                 </ClientOnly>
               </div>
             </div>
@@ -109,10 +109,10 @@ export default function TradingInterface() {
               </div>
               <div className="w-full h-[350px] overflow-auto">
                 <ClientOnly fallback={<div className="flex items-center justify-center h-full text-sm text-exchange-text-secondary">Loading depth chart...</div>}>
-                  <DepthChart
-                    asks={asks}
-                    bids={bids}
-                  />
+                <DepthChart
+                  asks={asks}
+                  bids={bids}
+                />
                 </ClientOnly>
               </div>
             </div>

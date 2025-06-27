@@ -1,4 +1,4 @@
-import TradingInterface from "@/components/trading-interface";
+import EnhancedTradingInterface from "@/components/enhanced-trading-interface";
 import { Header } from "@europa/ui/atoms/header";
 
 export default function Home() {
@@ -6,7 +6,7 @@ export default function Home() {
     <div className="min-h-screen bg-exchange-bg flex flex-col">
       <Header />
       <main className="flex-1">
-        <TradingInterface />
+        <EnhancedTradingInterface />
       </main>
     </div>
   );

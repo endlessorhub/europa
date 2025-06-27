@@ -6,7 +6,9 @@ export interface Asset {
   name: string
   price: number
   priceChangePercent: number
+  priceChange24h?: number
   volume: number
+  turnover24h?: number
   high24h: number
   low24h: number
   logo?: string
