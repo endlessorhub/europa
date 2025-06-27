@@ -13,6 +13,7 @@
   "dependencies": {
     "@europa/ui": "*",
     "@tailwindcss/postcss": "^4.1.10",
+    "alphapoint-apex-api": "^3.2.19",
     "next": "^15.3.0",
     "next-themes": "^0.4.6",
     "react": "^19.1.0",

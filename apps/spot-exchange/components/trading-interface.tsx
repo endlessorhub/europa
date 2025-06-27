@@ -12,6 +12,7 @@ import { SubHeader } from "@europa/ui/atoms/sub-header"
 import type { Asset } from "@europa/types"
 import { useOrderbookWebsocket, useTradesWebsocket } from "@/lib/websocket"
 import { ThemeProvider } from "@/components/theme-provider"
+import { ClientOnly } from "./client-only"
 
 // const DragIcon = DragHandleDots2Icon as React.ComponentType<{ className?: string }>
 
@@ -79,11 +80,13 @@ export default function TradingInterface() {
                 {/* <DragIcon className="h-4 w-4 text-exchange-text-secondary" /> */}
               </div>
               <div className="w-full h-[350px] overflow-auto">
-                <Orderbook
-                  asks={asks}
-                  bids={bids}
-                  status={status}
-                />
+                <ClientOnly fallback={<div className="flex items-center justify-center h-full text-sm text-exchange-text-secondary">Loading orderbook...</div>}>
+                  <Orderbook
+                    asks={asks}
+                    bids={bids}
+                    status={status}
+                  />
+                </ClientOnly>
               </div>
             </div>
 
@@ -93,7 +96,9 @@ export default function TradingInterface() {
                 {/* <DragIcon className="h-4 w-4 text-exchange-text-secondary" /> */}
               </div>
               <div className="w-full h-[350px] overflow-auto">
-                <RecentTrades trades={trades} />
+                <ClientOnly fallback={<div className="flex items-center justify-center h-full text-sm text-exchange-text-secondary">Loading trades...</div>}>
+                  <RecentTrades trades={trades} />
+                </ClientOnly>
               </div>
             </div>
 
@@ -103,10 +108,12 @@ export default function TradingInterface() {
                 {/* <DragIcon className="h-4 w-4 text-exchange-text-secondary" /> */}
               </div>
               <div className="w-full h-[350px] overflow-auto">
-                <DepthChart
-                  asks={asks}
-                  bids={bids}
-                />
+                <ClientOnly fallback={<div className="flex items-center justify-center h-full text-sm text-exchange-text-secondary">Loading depth chart...</div>}>
+                  <DepthChart
+                    asks={asks}
+                    bids={bids}
+                  />
+                </ClientOnly>
               </div>
             </div>
 

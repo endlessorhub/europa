@@ -1,0 +1,400 @@
+import * as alphapoint from 'alphapoint-apex-api'
+
+// Types for AlphaPoint API responses
+export interface L2SnapshotData {
+  OMSId: number
+  InstrumentId: number
+  Depth: number
+  MDUpdateId: number
+  LastUpdateTime: number
+  Bids: Array<[number, number, number, number]> // [MDUpdateId, AccountId, ActionDateTime, ActionType, Price, ProductPairCode, Quantity, Side]
+  Asks: Array<[number, number, number, number]>
+}
+
+export interface TradeData {
+  TradeId: number
+  InstrumentId: number
+  Quantity: number
+  Price: number
+  Order1: number
+  Order2: number
+  Tradetime: number
+  Direction: number
+  TakerSide: number
+  BlockTrade: boolean
+  Order1ClientId: number
+  Order2ClientId: number
+}
+
+export interface TickerData {
+  OMSId: number
+  InstrumentId: number
+  BestBid: number
+  BestOffer: number
+  LastTradedPx: number
+  LastTradedQty: number
+  LastTradeTime: number
+  SessionOpen: number
+  SessionHigh: number
+  SessionLow: number
+  SessionClose: number
+  Volume: number
+  CurrentDayVolume: number
+  CurrentDayNumTrades: number
+  CurrentDayPxChange: number
+  CurrentDayPxChangePercent: number
+  Rolling24HrVolume: number
+  Rolling24NumTrades: number
+  Rolling24HrPxChange: number
+  Rolling24HrPxChangePercent: number
+}
+
+export interface InstrumentData {
+  OMSId: number
+  InstrumentId: number
+  Symbol: string
+  Product1: number
+  Product1Symbol: string
+  Product2: number
+  Product2Symbol: string
+  InstrumentType: string
+  VenueInstrumentId: number
+  VenueId: number
+  SortIndex: number
+  SessionStatus: string
+  PreviousSessionStatus: string
+  SessionStatusDateTime: number
+  SelfTradePrevention: boolean
+  QuantityIncrement: number
+  PriceIncrement: number
+  MinimumQuantity: number
+  MinimumPrice: number
+  VenueSymbol: string
+  IsDisable: boolean
+  MasterDataId: number
+  PriceCollarThreshold: number
+  PriceCollarPercent: number
+  PriceCollarEnabled: boolean
+  PriceFloorLimit: number
+  PriceCeilingLimit: number
+  CreateWithMarketRunning: boolean
+  AllowOnlyMarketMakerCounterParty: boolean
+}
+
+export interface ApiResponse<T> {
+  success: boolean
+  data?: T
+  error?: string
+}
+
+export class AlphaPointAPI {
+  private apex: any
+  private wsUrl: string
+  private isConnected: boolean = false
+  private connectionPromise: Promise<void> | null = null
+
+  constructor(wsUrl: string = 'wss://api.demo.alphaprod.net/WSGateway') {
+    this.wsUrl = wsUrl
+    this.apex = null
+  }
+
+  /**
+   * Initialize the APEX connection
+   */
+  async connect(): Promise<void> {
+    if (this.connectionPromise) {
+      return this.connectionPromise
+    }
+
+    this.connectionPromise = new Promise((resolve, reject) => {
+      try {
+        this.apex = new alphapoint.default.APEX(this.wsUrl)
+        
+        // Give some time for WebSocket to connect
+        setTimeout(() => {
+          this.isConnected = true
+          resolve()
+        }, 2000)
+      } catch (error) {
+        this.isConnected = false
+        reject(error)
+      }
+    })
+
+    return this.connectionPromise
+  }
+
+  /**
+   * Disconnect from APEX
+   */
+  disconnect(): void {
+    if (this.apex) {
+      this.apex = null
+      this.isConnected = false
+      this.connectionPromise = null
+    }
+  }
+
+  /**
+   * Check if connected
+   */
+  getConnectionStatus(): boolean {
+    return this.isConnected
+  }
+
+  /**
+   * Get Level 2 (Order Book) snapshot
+   */
+  async getL2Snapshot(params: {
+    OMSId: number
+    InstrumentId: number
+    Depth?: number
+  }): Promise<ApiResponse<L2SnapshotData>> {
+    try {
+      if (!this.isConnected) {
+        await this.connect()
+      }
+
+      const data = await this.apex.GetL2Snapshot({
+        OMSId: params.OMSId,
+        InstrumentId: params.InstrumentId,
+        Depth: params.Depth || 100
+      })
+
+      return {
+        success: true,
+        data
+      }
+    } catch (error) {
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Unknown error'
+      }
+    }
+  }
+
+  /**
+   * Subscribe to Level 2 updates
+   */
+  async subscribeL2(params: {
+    OMSId: number
+    InstrumentId: number
+    Depth?: number
+  }, callback: (data: any) => void): Promise<ApiResponse<void>> {
+    try {
+      if (!this.isConnected) {
+        await this.connect()
+      }
+
+      await this.apex.SubscribeLevel2({
+        OMSId: params.OMSId,
+        InstrumentId: params.InstrumentId,
+        Depth: params.Depth || 100
+      }, callback)
+
+      return {
+        success: true
+      }
+    } catch (error) {
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Unknown error'
+      }
+    }
+  }
+
+  /**
+   * Subscribe to trades
+   */
+  async subscribeTrades(params: {
+    OMSId: number
+    InstrumentId: number
+  }, callback: (data: TradeData) => void): Promise<ApiResponse<void>> {
+    try {
+      if (!this.isConnected) {
+        await this.connect()
+      }
+
+      await this.apex.SubscribeTrades({
+        OMSId: params.OMSId,
+        InstrumentId: params.InstrumentId
+      }, callback)
+
+      return {
+        success: true
+      }
+    } catch (error) {
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Unknown error'
+      }
+    }
+  }
+
+  /**
+   * Subscribe to ticker updates
+   */
+  async subscribeTicker(params: {
+    OMSId: number
+    InstrumentId: number
+  }, callback: (data: TickerData) => void): Promise<ApiResponse<void>> {
+    try {
+      if (!this.isConnected) {
+        await this.connect()
+      }
+
+      await this.apex.SubscribeTicker({
+        OMSId: params.OMSId,
+        InstrumentId: params.InstrumentId
+      }, callback)
+
+      return {
+        success: true
+      }
+    } catch (error) {
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Unknown error'
+      }
+    }
+  }
+
+  /**
+   * Get instrument data
+   */
+  async getInstrument(params: {
+    OMSId: number
+    InstrumentId: number
+  }): Promise<ApiResponse<InstrumentData>> {
+    try {
+      if (!this.isConnected) {
+        await this.connect()
+      }
+
+      const data = await this.apex.GetInstrument({
+        OMSId: params.OMSId,
+        InstrumentId: params.InstrumentId
+      })
+
+      return {
+        success: true,
+        data
+      }
+    } catch (error) {
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Unknown error'
+      }
+    }
+  }
+
+  /**
+   * Get all instruments
+   */
+  async getInstruments(OMSId: number): Promise<ApiResponse<InstrumentData[]>> {
+    try {
+      if (!this.isConnected) {
+        await this.connect()
+      }
+
+      const data = await this.apex.GetInstruments({ OMSId })
+
+      return {
+        success: true,
+        data
+      }
+    } catch (error) {
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Unknown error'
+      }
+    }
+  }
+
+  /**
+   * Unsubscribe from Level 2 updates
+   */
+  async unsubscribeL2(params: {
+    OMSId: number
+    InstrumentId: number
+  }): Promise<ApiResponse<void>> {
+    try {
+      if (!this.isConnected) {
+        return { success: false, error: 'Not connected' }
+      }
+
+      await this.apex.UnsubscribeLevel2({
+        OMSId: params.OMSId,
+        InstrumentId: params.InstrumentId
+      })
+
+      return {
+        success: true
+      }
+    } catch (error) {
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Unknown error'
+      }
+    }
+  }
+
+  /**
+   * Unsubscribe from trades
+   */
+  async unsubscribeTrades(params: {
+    OMSId: number
+    InstrumentId: number
+  }): Promise<ApiResponse<void>> {
+    try {
+      if (!this.isConnected) {
+        return { success: false, error: 'Not connected' }
+      }
+
+      await this.apex.UnsubscribeTrades({
+        OMSId: params.OMSId,
+        InstrumentId: params.InstrumentId
+      })
+
+      return {
+        success: true
+      }
+    } catch (error) {
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Unknown error'
+      }
+    }
+  }
+
+  /**
+   * Unsubscribe from ticker updates
+   */
+  async unsubscribeTicker(params: {
+    OMSId: number
+    InstrumentId: number
+  }): Promise<ApiResponse<void>> {
+    try {
+      if (!this.isConnected) {
+        return { success: false, error: 'Not connected' }
+      }
+
+      await this.apex.UnsubscribeTicker({
+        OMSId: params.OMSId,
+        InstrumentId: params.InstrumentId
+      })
+
+      return {
+        success: true
+      }
+    } catch (error) {
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Unknown error'
+      }
+    }
+  }
+}
+
+// Singleton instance
+export const alphaPointAPI = new AlphaPointAPI() 

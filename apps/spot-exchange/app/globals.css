@@ -1,7 +1,12 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
 /* Import UI package styles */
 @import '@europa/ui/styles.css';
 /* Import shared styles with CSS variables and custom styling */
 @import '@europa/tailwind-config/shared-styles.css';
+
+@utility font-inter {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+}
 
 @utility exchange-card {
   background-color: var(--color-exchange-bg-light);
