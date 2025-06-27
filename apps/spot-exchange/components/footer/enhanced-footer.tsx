@@ -1,83 +1,51 @@
 "use client"
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { WifiIcon, WifiOffIcon, ActivityIcon } from 'lucide-react'
 import type { Asset } from '@europa/types'
 import { ClientOnly } from '@/components/client-only'
+import { useAlphaPointTicker, useAlphaPointConnection } from '@/lib/alphapoint-hooks'
+import { ALPHAPOINT_CONFIG, ALPHAPOINT_INSTRUMENTS } from '@/lib/alphapoint-config'
 
 interface EnhancedFooterProps {
-  connectionStatus: 'connected' | 'connecting' | 'disconnected'
   selectedAsset: Asset
 }
 
-// Mock ticker data for price changes
-const mockTickerData: Array<Asset & { isUp?: boolean }> = [
-  {
-    id: 'btc-eur',
-    baseAsset: 'BTC',
-    quoteAsset: 'EUR',
-    name: 'Bitcoin',
-    price: 51243.67,
-    priceChangePercent: 2.34,
-    priceChange24h: 1173.45,
-    volume: 1243567.89,
-    high24h: 52100.0,
-    low24h: 50200.0,
-    isUp: true,
-  },
-  {
-    id: 'eth-eur',
-    baseAsset: 'ETH',
-    quoteAsset: 'EUR',
-    name: 'Ethereum',
-    price: 2543.21,
-    priceChangePercent: -1.23,
-    priceChange24h: -31.65,
-    volume: 523467.12,
-    high24h: 2598.50,
-    low24h: 2510.75,
-    isUp: false,
-  },
-  {
-    id: 'sol-eur',
-    baseAsset: 'SOL',
-    quoteAsset: 'EUR',
-    name: 'Solana',
-    price: 143.78,
-    priceChangePercent: 5.67,
-    priceChange24h: 7.71,
-    volume: 234567.89,
-    high24h: 148.90,
-    low24h: 138.45,
-    isUp: true,
-  },
-  {
-    id: 'ada-eur',
-    baseAsset: 'ADA',
-    quoteAsset: 'EUR',
-    name: 'Cardano',
-    price: 0.45,
-    priceChangePercent: -3.45,
-    priceChange24h: -0.016,
-    volume: 1234567.89,
-    high24h: 0.468,
-    low24h: 0.442,
-    isUp: false,
-  },
-  {
-    id: 'dot-eur',
-    baseAsset: 'DOT',
-    quoteAsset: 'EUR',
-    name: 'Polkadot',
-    price: 6.78,
-    priceChangePercent: 1.89,
-    priceChange24h: 0.126,
-    volume: 345678.90,
-    high24h: 6.95,
-    low24h: 6.52,
-    isUp: true,
-  },
-]
+// Custom hook to manage multiple ticker subscriptions
+function useMultipleTickers() {
+  const symbols = ['btc-eur', 'eth-eur', 'sol-eur'] as const
+  
+  const btcTicker = useAlphaPointTicker({
+    OMSId: ALPHAPOINT_CONFIG.OMS_ID,
+    InstrumentId: ALPHAPOINT_INSTRUMENTS['btc-eur'],
+    autoSubscribe: true
+  })
+  
+  const ethTicker = useAlphaPointTicker({
+    OMSId: ALPHAPOINT_CONFIG.OMS_ID,
+    InstrumentId: ALPHAPOINT_INSTRUMENTS['eth-eur'],
+    autoSubscribe: true
+  })
+  
+  const solTicker = useAlphaPointTicker({
+    OMSId: ALPHAPOINT_CONFIG.OMS_ID,
+    InstrumentId: ALPHAPOINT_INSTRUMENTS['sol-eur'],
+    autoSubscribe: true
+  })
+  
+  return {
+    'btc-eur': btcTicker,
+    'eth-eur': ethTicker,
+    'sol-eur': solTicker,
+  }
+}
+
+// Symbol mapping for display
+const SYMBOL_DISPLAY = {
+  'btc-eur': { baseAsset: 'BTC', quoteAsset: 'EUR' },
+  'eth-eur': { baseAsset: 'ETH', quoteAsset: 'EUR' },
+  'sol-eur': { baseAsset: 'SOL', quoteAsset: 'EUR' },
+} as const
 
 function formatPrice(price: number, symbol: string): string {
   if (symbol === 'BTC' || symbol === 'ETH') {
@@ -130,87 +98,121 @@ function WebSocketStatus({ status }: { status: 'connected' | 'connecting' | 'dis
 }
 
 function PriceTicker() {
-  const [currentIndex, setCurrentIndex] = useState(0)
-  const [animationKey, setAnimationKey] = useState(0)
-
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setCurrentIndex((prev) => (prev + 1) % mockTickerData.length)
-      setAnimationKey(prev => prev + 1)
-    }, 3000)
-
-    return () => clearInterval(interval)
-  }, [])
-
-  return (
-    <div className="flex-1 overflow-hidden">
+  const tickers = useMultipleTickers()
+  
+  // Real ticker display using AlphaPoint data
+  const realTickerDisplay = useMemo(() => {
+    return (
       <div className="flex items-center justify-center">
-        <div 
-          key={animationKey}
-          className="flex items-center gap-6 animate-in slide-in-from-bottom-2 duration-500"
-        >
-          {mockTickerData.map((asset, index) => {
-            const isPositive = asset.priceChangePercent >= 0
-            const opacity = index === currentIndex ? 'opacity-100' : 'opacity-60'
+        <div className="flex items-center gap-6">
+          {Object.entries(SYMBOL_DISPLAY).map(([symbol, displayInfo]) => {
+            const tickerData = tickers[symbol as keyof typeof tickers]
+            const ticker = tickerData.ticker
+            
+            // Show loading or fallback if no data
+            if (!ticker || tickerData.status !== 'connected') {
+              return (
+                <div key={symbol} className="flex items-center gap-3 opacity-50">
+                  <div className="text-sm font-medium text-exchange-text-primary">
+                    {displayInfo.baseAsset}/{displayInfo.quoteAsset}
+                  </div>
+                  <div className="text-sm font-mono text-exchange-text-secondary">
+                    Loading...
+                  </div>
+                </div>
+              )
+            }
+            
+            const isPositive = ticker.CurrentDayPxChangePercent >= 0
             
             return (
-              <div key={asset.id} className={`flex items-center gap-3 ${opacity} transition-opacity duration-300`}>
+              <div key={symbol} className="flex items-center gap-3 opacity-90">
                 <div className="text-sm font-medium text-exchange-text-primary">
-                  {asset.baseAsset}/{asset.quoteAsset}
+                  {displayInfo.baseAsset}/{displayInfo.quoteAsset}
                 </div>
                 <div className="text-sm font-mono text-exchange-text-primary">
-                  €{formatPrice(asset.price, asset.baseAsset)}
+                  €{formatPrice(ticker.LastTradedPx, displayInfo.baseAsset)}
                 </div>
                 <div className={`text-sm font-mono flex items-center gap-1 ${
                   isPositive ? 'text-green-500' : 'text-red-500'
                 }`}>
                   <span>{isPositive ? '↗' : '↘'}</span>
-                  <span>{isPositive ? '+' : ''}{asset.priceChangePercent.toFixed(2)}%</span>
+                  <span>{isPositive ? '+' : ''}{ticker.CurrentDayPxChangePercent.toFixed(2)}%</span>
                 </div>
               </div>
             )
           })}
         </div>
       </div>
+    )
+  }, [tickers])
+
+  return (
+    <div className="flex-1 overflow-hidden">
+      {realTickerDisplay}
     </div>
   )
 }
 
-export function EnhancedFooter({ connectionStatus, selectedAsset }: EnhancedFooterProps) {
-  const [currentTime, setCurrentTime] = useState(new Date())
+export function EnhancedFooter({ selectedAsset }: EnhancedFooterProps) {
+  // Use real connection status from AlphaPoint
+  const { status: connectionStatus } = useAlphaPointConnection()
+  const [currentTime, setCurrentTime] = useState<string>("")
 
   useEffect(() => {
-    const timer = setInterval(() => {
-      setCurrentTime(new Date())
-    }, 1000)
+    // Update time much less frequently and only update the string when needed
+    const updateTime = () => {
+      const now = new Date()
+      const newTime = now.toLocaleTimeString('en-US', { 
+        hour12: false,
+        hour: '2-digit',
+        minute: '2-digit'
+      }) // Remove seconds to reduce updates
+      setCurrentTime(prev => prev !== newTime ? newTime : prev)
+    }
+    
+    // Initial update
+    updateTime()
+    
+    // Update every 60 seconds to minimize DOM changes and prevent vibration
+    const timer = setInterval(updateTime, 60000)
 
     return () => clearInterval(timer)
   }, [])
+
+  // Memoize static elements to prevent unnecessary re-renders
+  const statusSection = useMemo(() => (
+    <div className="flex items-center gap-4">
+      <WebSocketStatus status={connectionStatus} />
+      <div className="text-xs text-exchange-text-secondary">
+        Market Data: Real-time
+      </div>
+    </div>
+  ), [connectionStatus])
+
+  const systemInfo = useMemo(() => (
+    <div className="flex items-center gap-4">
+      <div className="text-xs text-exchange-text-secondary">
+        Server Time: {currentTime}
+      </div>
+      <div className="text-xs text-exchange-text-secondary">
+        Latency: <span className="text-green-500">23ms</span>
+      </div>
+    </div>
+  ), [currentTime])
 
   return (
     <ClientOnly>
       <div className="bg-exchange-bg border-t border-exchange-border">
         <div className="flex items-center justify-between px-4 py-2">
           {/* Left side - WebSocket Status */}
-          <div className="flex items-center gap-4">
-            <WebSocketStatus status={connectionStatus} />
-            <div className="text-xs text-exchange-text-secondary">
-              Market Data: Real-time
-            </div>
-          </div>
+          {statusSection}
 
           {/* Center - Price Ticker */}
           <PriceTicker />
 
           {/* Right side - System Info */}
-          <div className="flex items-center gap-4">
-            <div className="text-xs text-exchange-text-secondary">
-              Server Time: {currentTime.toLocaleTimeString()}
-            </div>
-            <div className="text-xs text-exchange-text-secondary">
-              Latency: <span className="text-green-500">23ms</span>
-            </div>
-          </div>
+          {systemInfo}
         </div>
       </div>
     </ClientOnly>

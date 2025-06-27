@@ -1,20 +1,23 @@
-"use client"
+"use client";
 
-import { useCallback, useMemo } from 'react'
-import { Responsive, WidthProvider } from 'react-grid-layout'
-import { useLayoutStore } from '@/lib/layout-store'
-import { ClientOnly } from '@/components/client-only'
-import 'react-grid-layout/css/styles.css'
-import 'react-resizable/css/styles.css'
+import { useCallback, useMemo } from "react";
+import { Responsive, WidthProvider } from "react-grid-layout";
+import { useLayoutStore } from "@/lib/layout-store";
+import { ClientOnly } from "@/components/client-only";
+import "react-grid-layout/css/styles.css";
+import "react-resizable/css/styles.css";
 
-const ResponsiveGridLayout = WidthProvider(Responsive)
+const ResponsiveGridLayout = WidthProvider(Responsive);
 
 interface DragDropLayoutProps {
-  children: Record<string, React.ReactNode>
-  className?: string
+  children: Record<string, React.ReactNode>;
+  className?: string;
 }
 
-export function DragDropLayout({ children, className = '' }: DragDropLayoutProps) {
+export function DragDropLayout({
+  children,
+  className = "",
+}: DragDropLayoutProps) {
   const {
     layout,
     breakpoints,
@@ -29,36 +32,42 @@ export function DragDropLayout({ children, className = '' }: DragDropLayoutProps
     visibleWidgets,
     updateLayout,
     updateBreakpoint,
-  } = useLayoutStore()
+  } = useLayoutStore();
 
   // Filter layouts to only include visible widgets
   const visibleLayout = useMemo(() => {
-    return layout.filter(item => visibleWidgets.has(item.i))
-  }, [layout, visibleWidgets])
+    return layout.filter((item) => visibleWidgets.has(item.i));
+  }, [layout, visibleWidgets]);
 
   const visibleBreakpoints = useMemo(() => {
-    const filtered: Record<string, typeof layout> = {}
+    const filtered: Record<string, typeof layout> = {};
     Object.entries(breakpoints).forEach(([bp, layoutItems]) => {
-      filtered[bp] = layoutItems.filter(item => visibleWidgets.has(item.i))
-    })
-    return filtered
-  }, [breakpoints, visibleWidgets])
+      filtered[bp] = layoutItems.filter((item) => visibleWidgets.has(item.i));
+    });
+    return filtered;
+  }, [breakpoints, visibleWidgets]);
 
   // Handle layout changes
-  const handleLayoutChange = useCallback((newLayout: any[], allLayouts: Record<string, any[]>) => {
-    updateLayout(newLayout, currentBreakpoint)
-  }, [updateLayout, currentBreakpoint])
+  const handleLayoutChange = useCallback(
+    (newLayout: any[], allLayouts: Record<string, any[]>) => {
+      updateLayout(newLayout, currentBreakpoint);
+    },
+    [updateLayout, currentBreakpoint]
+  );
 
   // Handle breakpoint changes
-  const handleBreakpointChange = useCallback((newBreakpoint: string, newCols: number) => {
-    const newLayout = visibleBreakpoints[newBreakpoint] || visibleLayout
-    updateBreakpoint(newBreakpoint, newLayout)
-  }, [updateBreakpoint, visibleBreakpoints, visibleLayout])
+  const handleBreakpointChange = useCallback(
+    (newBreakpoint: string, newCols: number) => {
+      const newLayout = visibleBreakpoints[newBreakpoint] || visibleLayout;
+      updateBreakpoint(newBreakpoint, newLayout);
+    },
+    [updateBreakpoint, visibleBreakpoints, visibleLayout]
+  );
 
   // Render visible children
   const visibleChildren = useMemo(() => {
-    return Object.entries(children).filter(([key]) => visibleWidgets.has(key))
-  }, [children, visibleWidgets])
+    return Object.entries(children).filter(([key]) => visibleWidgets.has(key));
+  }, [children, visibleWidgets]);
 
   return (
     <ClientOnly fallback={<div className="min-h-screen bg-exchange-bg" />}>
@@ -74,13 +83,13 @@ export function DragDropLayout({ children, className = '' }: DragDropLayoutProps
           width={1200}
           isDraggable={isDraggable}
           isResizable={isResizable}
-          compactType={isCompactVertical ? 'vertical' : null}
+          compactType={isCompactVertical ? "vertical" : null}
           margin={margin}
           containerPadding={containerPadding}
           useCSSTransforms={true}
           preventCollision={false}
           autoSize={true}
-          resizeHandles={['se']}
+          resizeHandles={["se"]}
           draggableHandle=".widget-header"
         >
           {visibleChildren.map(([key, child]) => (
@@ -88,7 +97,7 @@ export function DragDropLayout({ children, className = '' }: DragDropLayoutProps
               key={key}
               className="exchange-card overflow-hidden"
               data-grid={{
-                ...visibleLayout.find(item => item.i === key),
+                ...visibleLayout.find((item) => item.i === key),
                 isDraggable: isDraggable,
                 isResizable: isResizable,
               }}
@@ -99,7 +108,7 @@ export function DragDropLayout({ children, className = '' }: DragDropLayoutProps
         </ResponsiveGridLayout>
       </div>
     </ClientOnly>
-  )
+  );
 }
 
 // Layout control component
@@ -114,15 +123,17 @@ export function LayoutControls() {
     toggleWidget,
     setLayoutSettings,
     resetToDefault,
-  } = useLayoutStore()
+  } = useLayoutStore();
 
   return (
     <div className="flex items-center gap-4 p-4 bg-exchange-bg-light border-b border-exchange-border">
       {/* Template Selector */}
       <div className="flex items-center gap-2">
-        <label className="text-sm font-medium text-exchange-text-secondary">Layout:</label>
+        <label className="text-sm font-medium text-exchange-text-secondary">
+          Layout:
+        </label>
         <select
-          value={activeTemplate || ''}
+          value={activeTemplate || ""}
           onChange={(e) => setActiveTemplate(e.target.value)}
           className="px-3 py-1 text-sm bg-exchange-bg-lighter border border-exchange-border rounded"
         >
@@ -140,7 +151,9 @@ export function LayoutControls() {
           <input
             type="checkbox"
             checked={isDraggable}
-            onChange={(e) => setLayoutSettings({ isDraggable: e.target.checked })}
+            onChange={(e) =>
+              setLayoutSettings({ isDraggable: e.target.checked })
+            }
             className="rounded"
           />
           <span className="text-exchange-text-secondary">Draggable</span>
@@ -149,7 +162,9 @@ export function LayoutControls() {
           <input
             type="checkbox"
             checked={isResizable}
-            onChange={(e) => setLayoutSettings({ isResizable: e.target.checked })}
+            onChange={(e) =>
+              setLayoutSettings({ isResizable: e.target.checked })
+            }
             className="rounded"
           />
           <span className="text-exchange-text-secondary">Resizable</span>
@@ -158,8 +173,17 @@ export function LayoutControls() {
 
       {/* Widget Toggles */}
       <div className="flex items-center gap-2">
-        <span className="text-sm font-medium text-exchange-text-secondary">Widgets:</span>
-        {['chart', 'orderbook', 'recent-trades', 'order-placement', 'order-manager', 'latest-news'].map((widget) => (
+        <span className="text-sm font-medium text-exchange-text-secondary">
+          Widgets:
+        </span>
+        {[
+          "chart",
+          "orderbook",
+          "recent-trades",
+          "order-placement",
+          "order-manager",
+          "latest-news",
+        ].map((widget) => (
           <label key={widget} className="flex items-center gap-1 text-sm">
             <input
               type="checkbox"
@@ -168,7 +192,7 @@ export function LayoutControls() {
               className="rounded"
             />
             <span className="text-exchange-text-secondary capitalize">
-              {widget.replace('-', ' ')}
+              {widget.replace("-", " ")}
             </span>
           </label>
         ))}
@@ -182,5 +206,5 @@ export function LayoutControls() {
         Reset
       </button>
     </div>
-  )
-} 
+  );
+}
