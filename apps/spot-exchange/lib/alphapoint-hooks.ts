@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useCallback } from "react";
-import type { OrderbookEntry, Trade, OrderbookStatus } from "@europa/types";
+import type { OrderbookEntry, Trade, OrderbookStatus, Asset } from "@europa/types";
 import {
   alphaPointAPI,
   type L2SnapshotData,
@@ -102,22 +102,67 @@ export function useAlphaPointOrderbook(params: {
   const { autoSubscribe = true } = params;
 
   // Function to transform AlphaPoint L2 data to our OrderbookEntry format
-  const transformL2Data = useCallback((data: L2SnapshotData) => {
-    const transformedAsks: OrderbookEntry[] = data.Asks.map(
-      ([, , price, quantity]) => ({
-        price,
-        amount: quantity,
-        total: 0, // Will be calculated below
-      })
-    );
+  const transformL2Data = useCallback((data: any) => {
+    console.log("🔄 Transforming L2 data:", data);
+    
+    if (!data || !data.Asks || !data.Bids) {
+      console.warn("⚠️ Invalid L2 data structure:", data);
+      return { asks: [], bids: [] };
+    }
 
-    const transformedBids: OrderbookEntry[] = data.Bids.map(
-      ([, , price, quantity]) => ({
-        price,
-        amount: quantity,
+    // AlphaPoint L2 format: [MDUpdateId, AccountId, Price, Quantity]
+    // But let's be flexible and handle different array lengths
+    const transformedAsks: OrderbookEntry[] = data.Asks.map((entry: number[]) => {
+      // Handle different possible array formats
+      let price: number, quantity: number;
+      
+      if (entry.length >= 4) {
+        // Format: [MDUpdateId, AccountId, Price, Quantity]
+        price = entry[2] ?? 0;
+        quantity = entry[3] ?? 0;
+      } else if (entry.length >= 2) {
+        // Format: [Price, Quantity]
+        price = entry[0] ?? 0;
+        quantity = entry[1] ?? 0;
+      } else {
+        console.warn("⚠️ Unknown ask entry format:", entry);
+        return { price: 0, amount: 0, total: 0 };
+      }
+
+      return {
+        price: Number(price),
+        amount: Number(quantity),
         total: 0, // Will be calculated below
-      })
-    );
+      };
+    }).filter((entry: OrderbookEntry) => entry.price > 0 && entry.amount > 0);
+
+    const transformedBids: OrderbookEntry[] = data.Bids.map((entry: number[]) => {
+      // Handle different possible array formats
+      let price: number, quantity: number;
+      
+      if (entry.length >= 4) {
+        // Format: [MDUpdateId, AccountId, Price, Quantity]
+        price = entry[2] ?? 0;
+        quantity = entry[3] ?? 0;
+      } else if (entry.length >= 2) {
+        // Format: [Price, Quantity]
+        price = entry[0] ?? 0;
+        quantity = entry[1] ?? 0;
+      } else {
+        console.warn("⚠️ Unknown bid entry format:", entry);
+        return { price: 0, amount: 0, total: 0 };
+      }
+
+      return {
+        price: Number(price),
+        amount: Number(quantity),
+        total: 0, // Will be calculated below
+      };
+    }).filter((entry: OrderbookEntry) => entry.price > 0 && entry.amount > 0);
+
+    // Sort asks (lowest price first) and bids (highest price first)
+    transformedAsks.sort((a, b) => a.price - b.price);
+    transformedBids.sort((a, b) => b.price - a.price);
 
     // Calculate cumulative totals
     let askTotal = 0;
@@ -132,6 +177,7 @@ export function useAlphaPointOrderbook(params: {
       bid.total = bidTotal;
     });
 
+    console.log(`✅ L2 transformation complete - Asks: ${transformedAsks.length}, Bids: ${transformedBids.length}`);
     return { asks: transformedAsks, bids: transformedBids };
   }, []);
 
@@ -211,10 +257,28 @@ export function useAlphaPointOrderbook(params: {
   // Auto-subscribe effect
   useEffect(() => {
     if (autoSubscribe && typeof window !== "undefined") {
+      console.log(`🔄 Orderbook hook effect - InstrumentId: ${params.InstrumentId}, autoSubscribe: ${autoSubscribe}`);
+      
+      // First, let's get available instruments to verify our InstrumentId is correct
+      alphaPointAPI.getInstruments(params.OMSId).then(response => {
+        if (response.success && response.data) {
+          console.log(`📋 Available instruments:`, response.data);
+          const targetInstrument = response.data.find(inst => inst.InstrumentId === params.InstrumentId);
+          if (targetInstrument) {
+            console.log(`✅ Found target instrument:`, targetInstrument);
+          } else {
+            console.warn(`⚠️ InstrumentId ${params.InstrumentId} not found in available instruments`);
+          }
+        }
+      });
+      
       getSnapshot().then(() => {
         if (autoSubscribe && !subscribedRef.current) {
+          console.log(`🔄 About to subscribe to orderbook for InstrumentId: ${params.InstrumentId}`);
           subscribe();
         }
+      }).catch(error => {
+        console.error(`❌ Error in orderbook subscription for InstrumentId: ${params.InstrumentId}:`, error);
       });
     }
 
@@ -249,13 +313,31 @@ export function useAlphaPointTrades(params: {
   const { autoSubscribe = true } = params;
 
   // Transform AlphaPoint trade data to our Trade format
-  const transformTradeData = useCallback((data: TradeData): Trade => {
+  const transformTradeData = useCallback((data: any): Trade => {
+    console.log("🔄 Transforming trade data:", data);
+    
+    // Handle different possible trade data formats
+    const tradeId = data.TradeId || data.id || Math.random().toString();
+    const price = Number(data.Price || data.price || 0);
+    const amount = Number(data.Quantity || data.quantity || data.amount || 0);
+    const timestamp = data.Tradetime || data.timestamp || Date.now();
+    
+    // Determine side - AlphaPoint uses TakerSide where 0 = buy, 1 = sell
+    let side: "buy" | "sell" = "buy";
+    if (data.TakerSide !== undefined) {
+      side = data.TakerSide === 0 ? "buy" : "sell";
+    } else if (data.Side !== undefined) {
+      side = data.Side === 0 ? "buy" : "sell";
+    } else if (data.side) {
+      side = data.side;
+    }
+    
     return {
-      id: data.TradeId.toString(),
-      price: data.Price,
-      amount: data.Quantity,
-      side: data.TakerSide === 0 ? "buy" : "sell", // Assuming 0 = buy, 1 = sell
-      timestamp: data.Tradetime,
+      id: tradeId.toString(),
+      price,
+      amount,
+      side,
+      timestamp,
     };
   }, []);
 
@@ -308,7 +390,10 @@ export function useAlphaPointTrades(params: {
   // Auto-subscribe effect
   useEffect(() => {
     if (autoSubscribe && typeof window !== "undefined" && !subscribedRef.current) {
-      subscribe();
+      console.log(`🔄 Trades hook effect - InstrumentId: ${params.InstrumentId}, autoSubscribe: ${autoSubscribe}`);
+      subscribe().catch(error => {
+        console.error(`❌ Error in trades subscription for InstrumentId: ${params.InstrumentId}:`, error);
+      });
     }
 
     return () => {
@@ -325,13 +410,13 @@ export function useAlphaPointTrades(params: {
   };
 }
 
-// Hook for ticker data
-export function useAlphaPointTicker(params: {
+// Hook for Level1 data (like demo app - generates Level1UpdateEvent)
+export function useAlphaPointLevel1(params: {
   OMSId: number;
   InstrumentId: number;
   autoSubscribe?: boolean;
 }) {
-  const [ticker, setTicker] = useState<TickerData | null>(null);
+  const [level1Data, setLevel1Data] = useState<any | null>(null);
   const [status, setStatus] = useState<OrderbookStatus>("connecting");
   const [error, setError] = useState<string | null>(null);
   const [lastUpdate, setLastUpdate] = useState<number>(0);
@@ -339,22 +424,23 @@ export function useAlphaPointTicker(params: {
   const subscribedRef = useRef(false);
   const { autoSubscribe = true } = params;
 
-  // Subscribe to real-time ticker updates
+  // Subscribe to real-time Level1 updates (like demo app)
   const subscribe = useCallback(async () => {
     try {
       if (subscribedRef.current) {
-        console.log("Already subscribed to ticker, skipping...");
+        console.log("Already subscribed to Level1, skipping...");
         return;
       }
 
-      console.log("Subscribing to ticker for instrument:", params.InstrumentId);
+      console.log("Subscribing to Level1 for instrument:", params.InstrumentId);
       setStatus("connecting");
       setError(null);
 
-      const response = await alphaPointAPI.subscribeTicker(
+      const response = await alphaPointAPI.subscribeLevel1(
         params,
-        (data: TickerData) => {
-          setTicker(data);
+        (data: any) => {
+          console.log("Level1UpdateEvent received:", data);
+          setLevel1Data(data);
           setLastUpdate(Date.now());
         }
       );
@@ -362,7 +448,7 @@ export function useAlphaPointTicker(params: {
       if (response.success) {
         subscribedRef.current = true;
         setStatus("connected");
-        console.log("Ticker subscription successful");
+        console.log("Level1 subscription successful");
       } else {
         throw new Error(response.error || "Subscription failed");
       }
@@ -377,8 +463,90 @@ export function useAlphaPointTicker(params: {
     if (!subscribedRef.current) return;
 
     try {
-      console.log("Unsubscribing from ticker for instrument:", params.InstrumentId);
-      await alphaPointAPI.unsubscribeTicker(params);
+      console.log("Unsubscribing from Level1 for instrument:", params.InstrumentId);
+      await alphaPointAPI.unsubscribeLevel1(params);
+      subscribedRef.current = false;
+    } catch (err) {
+      console.error("Unsubscribe error:", err);
+    }
+  }, [params.OMSId, params.InstrumentId]);
+
+  // Auto-subscribe effect
+  useEffect(() => {
+    if (autoSubscribe && typeof window !== "undefined" && !subscribedRef.current) {
+      subscribe();
+    }
+
+    return () => {
+      unsubscribe();
+    };
+  }, [autoSubscribe, params.OMSId, params.InstrumentId]);
+
+  return {
+    level1Data,
+    status,
+    error,
+    lastUpdate,
+    subscribe,
+    unsubscribe,
+  };
+}
+
+// Hook for ticker data (uses SubscribeLevel1 like demo app)
+export function useAlphaPointTicker(params: {
+  OMSId: number;
+  InstrumentId: number;
+  autoSubscribe?: boolean;
+}) {
+  const [ticker, setTicker] = useState<any | null>(null);
+  const [status, setStatus] = useState<OrderbookStatus>("connecting");
+  const [error, setError] = useState<string | null>(null);
+  const [lastUpdate, setLastUpdate] = useState<number>(0);
+
+  const subscribedRef = useRef(false);
+  const { autoSubscribe = true } = params;
+
+  // Subscribe to real-time Level1 updates (like demo app)
+  const subscribe = useCallback(async () => {
+    try {
+      if (subscribedRef.current) {
+        console.log("Already subscribed to Level1, skipping...");
+        return;
+      }
+
+      console.log("Subscribing to Level1 for instrument:", params.InstrumentId);
+      setStatus("connecting");
+      setError(null);
+
+      const response = await alphaPointAPI.subscribeLevel1(
+        params,
+        (data: any) => {
+          console.log("Level1UpdateEvent received:", data);
+          setTicker(data);
+          setLastUpdate(Date.now());
+        }
+      );
+
+      if (response.success) {
+        subscribedRef.current = true;
+        setStatus("connected");
+        console.log("Level1 subscription successful");
+      } else {
+        throw new Error(response.error || "Subscription failed");
+      }
+    } catch (err) {
+      setStatus("disconnected");
+      setError(err instanceof Error ? err.message : "Subscription error");
+    }
+  }, [params.OMSId, params.InstrumentId]);
+
+  // Unsubscribe
+  const unsubscribe = useCallback(async () => {
+    if (!subscribedRef.current) return;
+
+    try {
+      console.log("Unsubscribing from Level1 for instrument:", params.InstrumentId);
+      await alphaPointAPI.unsubscribeLevel1(params);
       subscribedRef.current = false;
     } catch (err) {
       console.error("Unsubscribe error:", err);
@@ -497,10 +665,6 @@ export function useOrderbookWebsocket(symbol: string) {
     autoSubscribe: isClient, // Only subscribe when on client
   });
 
-  console.log("asks", asks);
-  console.log("bids", bids);
-  console.log("status", status);
-
   // No manual connect function - auto-subscription handles everything
   return { asks, bids, status };
 }
@@ -520,4 +684,101 @@ export function useTradesWebsocket(symbol: string) {
 
   // No manual connect function - auto-subscription handles everything
   return { trades, status };
+}
+
+// Hook to provide real instrument data for Asset Selector
+export function useAlphaPointInstruments() {
+  const [assets, setAssets] = useState<Asset[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  // Get ticker data for all available instruments
+  const btcTicker = useAlphaPointTicker({
+    OMSId: ALPHAPOINT_CONFIG.OMS_ID,
+    InstrumentId: ALPHAPOINT_INSTRUMENTS["btc-eur"],
+    autoSubscribe: true,
+  })
+
+  const ethTicker = useAlphaPointTicker({
+    OMSId: ALPHAPOINT_CONFIG.OMS_ID,
+    InstrumentId: ALPHAPOINT_INSTRUMENTS["eth-eur"],
+    autoSubscribe: true,
+  })
+
+  const solTicker = useAlphaPointTicker({
+    OMSId: ALPHAPOINT_CONFIG.OMS_ID,
+    InstrumentId: ALPHAPOINT_INSTRUMENTS["sol-eur"],
+    autoSubscribe: true,
+  })
+
+  const adaTicker = useAlphaPointTicker({
+    OMSId: ALPHAPOINT_CONFIG.OMS_ID,
+    InstrumentId: ALPHAPOINT_INSTRUMENTS["ada-eur"],
+    autoSubscribe: true,
+  })
+
+  const dotTicker = useAlphaPointTicker({
+    OMSId: ALPHAPOINT_CONFIG.OMS_ID,
+    InstrumentId: ALPHAPOINT_INSTRUMENTS["dot-eur"],
+    autoSubscribe: true,
+  })
+
+  // Transform ticker data to Asset format
+  useEffect(() => {
+    const tickers = [
+      { id: "btc-eur", name: "Bitcoin", baseAsset: "BTC", quoteAsset: "EUR", ticker: btcTicker },
+      { id: "eth-eur", name: "Ethereum", baseAsset: "ETH", quoteAsset: "EUR", ticker: ethTicker },
+      { id: "sol-eur", name: "Solana", baseAsset: "SOL", quoteAsset: "EUR", ticker: solTicker },
+      { id: "ada-eur", name: "Cardano", baseAsset: "ADA", quoteAsset: "EUR", ticker: adaTicker },
+      { id: "dot-eur", name: "Polkadot", baseAsset: "DOT", quoteAsset: "EUR", ticker: dotTicker },
+    ]
+
+    const transformedAssets: Asset[] = tickers.map(({ id, name, baseAsset, quoteAsset, ticker }) => {
+      const tickerData = ticker.ticker
+      
+      return {
+        id,
+        baseAsset,
+        quoteAsset,
+        name,
+        price: tickerData?.LastTradedPx || 0,
+        priceChangePercent: tickerData?.CurrentDayPxChangePercent || 0,
+        priceChange24h: tickerData?.CurrentDayPxChange || 0,
+        volume: tickerData?.CurrentDayVolume || 0,
+        turnover24h: (tickerData?.Rolling24HrVolume || 0) * (tickerData?.LastTradedPx || 0),
+        high24h: tickerData?.SessionHigh || 0,
+        low24h: tickerData?.SessionLow || 0,
+        logo: `/crypto-logos/${baseAsset.toLowerCase()}.png`,
+      }
+    })
+
+    setAssets(transformedAssets)
+
+    // Check if any ticker is still loading
+    const isLoading = tickers.some(({ ticker }) => ticker.status === "connecting")
+    setLoading(isLoading)
+
+    // Check for errors
+    const hasError = tickers.some(({ ticker }) => ticker.error !== null)
+    if (hasError) {
+      const errorMessages = tickers
+        .filter(({ ticker }) => ticker.error)
+        .map(({ id, ticker }) => `${id}: ${ticker.error}`)
+      setError(errorMessages.join(', '))
+    } else {
+      setError(null)
+    }
+  }, [
+    btcTicker.ticker, btcTicker.status, btcTicker.error,
+    ethTicker.ticker, ethTicker.status, ethTicker.error,
+    solTicker.ticker, solTicker.status, solTicker.error,
+    adaTicker.ticker, adaTicker.status, adaTicker.error,
+    dotTicker.ticker, dotTicker.status, dotTicker.error,
+  ])
+
+  return {
+    instruments: assets,
+    loading,
+    error,
+  }
 }

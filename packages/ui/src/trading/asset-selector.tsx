@@ -23,7 +23,15 @@ import {
 } from "../atoms/dropdown-menu"
 import type { Asset } from "@europa/types"
 
-const assets: Asset[] = [
+// Hook to get real instrument data (to be implemented in consuming app)
+interface UseInstrumentsHook {
+  instruments: Asset[]
+  loading: boolean
+  error: string | null
+}
+
+// Fallback static data for when real data isn't available
+const fallbackAssets: Asset[] = [
   {
     id: "btc-eur",
     baseAsset: "BTC",
@@ -60,66 +68,6 @@ const assets: Asset[] = [
     low24h: 140.0,
     logo: "/crypto-logos/sol.png",
   },
-  {
-    id: "ada-eur",
-    baseAsset: "ADA",
-    quoteAsset: "EUR",
-    name: "Cardano",
-    price: 0.45,
-    priceChangePercent: -1.23,
-    volume: 345678.9,
-    high24h: 0.47,
-    low24h: 0.44,
-    logo: "/crypto-logos/ada.png",
-  },
-  {
-    id: "dot-eur",
-    baseAsset: "DOT",
-    quoteAsset: "EUR",
-    name: "Polkadot",
-    price: 6.78,
-    priceChangePercent: 0.89,
-    volume: 234567.89,
-    high24h: 6.9,
-    low24h: 6.7,
-    logo: "/crypto-logos/dot.png",
-  },
-  {
-    id: "doge-eur",
-    baseAsset: "DOGE",
-    quoteAsset: "EUR",
-    name: "Dogecoin",
-    price: 0.12,
-    priceChangePercent: 5.67,
-    volume: 876543.21,
-    high24h: 0.13,
-    low24h: 0.11,
-    logo: "/crypto-logos/doge.png",
-  },
-  {
-    id: "link-eur",
-    baseAsset: "LINK",
-    quoteAsset: "EUR",
-    name: "Chainlink",
-    price: 14.56,
-    priceChangePercent: -2.34,
-    volume: 432156.78,
-    high24h: 15.2,
-    low24h: 14.1,
-    logo: "/crypto-logos/link.png",
-  },
-  {
-    id: "uni-eur",
-    baseAsset: "UNI",
-    quoteAsset: "EUR",
-    name: "Uniswap",
-    price: 7.89,
-    priceChangePercent: 0.45,
-    volume: 321456.78,
-    high24h: 8.1,
-    low24h: 7.7,
-    logo: "/crypto-logos/uni.png",
-  },
 ]
 
 type SortOption = "name" | "price" | "priceChange" | "volume"
@@ -128,13 +76,28 @@ type SortDirection = "asc" | "desc"
 interface AssetSelectorProps {
   selectedAsset: Asset
   onAssetChange: (asset: Asset) => void
+  // Optional hook for real data - if not provided, uses fallback
+  useInstruments?: () => UseInstrumentsHook
 }
 
-export default function AssetSelector({ selectedAsset, onAssetChange }: AssetSelectorProps) {
+export default function AssetSelector({ 
+  selectedAsset, 
+  onAssetChange,
+  useInstruments 
+}: AssetSelectorProps) {
   const [open, setOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState("")
   const [sortBy, setSortBy] = useState<SortOption>("name")
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc")
+
+  // Use real data if hook provided, otherwise fallback
+  const instrumentsData = useInstruments?.() || {
+    instruments: fallbackAssets,
+    loading: false,
+    error: null
+  }
+
+  const { instruments, loading, error } = instrumentsData
 
   const toggleSortDirection = () => {
     setSortDirection(sortDirection === "asc" ? "desc" : "asc")
@@ -150,7 +113,7 @@ export default function AssetSelector({ selectedAsset, onAssetChange }: AssetSel
   }
 
   const sortedAssets = useMemo(() => {
-    return [...assets]
+    return [...instruments]
       .filter((asset) => {
         if (!searchQuery) return true
         return (
@@ -176,7 +139,7 @@ export default function AssetSelector({ selectedAsset, onAssetChange }: AssetSel
         }
         return sortDirection === "asc" ? comparison : -comparison
       })
-  }, [assets, searchQuery, sortBy, sortDirection])
+  }, [instruments, searchQuery, sortBy, sortDirection])
 
   const formatNumber = (num: number, decimals = 2) => {
     return num.toLocaleString("en-US", {
@@ -194,6 +157,22 @@ export default function AssetSelector({ selectedAsset, onAssetChange }: AssetSel
       return `${(volume / 1000).toFixed(2)}K`
     }
     return volume.toFixed(2)
+  }
+
+  // Show loading state
+  if (loading) {
+    return (
+      <div className="flex items-center">
+        <Button
+          variant="ghost"
+          className="font-bold text-lg flex items-center gap-2 px-0 hover:bg-transparent"
+        >
+          <div className="w-6 h-6 rounded-full bg-exchange-bg-lighter animate-pulse"></div>
+          {selectedAsset ? `${selectedAsset.baseAsset}/${selectedAsset.quoteAsset}` : "Loading..."}
+          <ChevronDown className="h-4 w-4 opacity-50" />
+        </Button>
+      </div>
+    )
   }
 
   return (
@@ -272,7 +251,9 @@ export default function AssetSelector({ selectedAsset, onAssetChange }: AssetSel
             </div>
 
             <CommandList>
-              <CommandEmpty>No asset found.</CommandEmpty>
+              <CommandEmpty>
+                {error ? `Error: ${error}` : "No asset found."}
+              </CommandEmpty>
               <CommandGroup>
                 {sortedAssets.map((asset) => (
                   <CommandItem

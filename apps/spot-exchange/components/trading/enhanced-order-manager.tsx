@@ -57,64 +57,71 @@ interface EnhancedOrderManagerProps {
 
 type TabType = "open-orders" | "order-history" | "trade-history" | "assets";
 
-// Mock data for demonstration
-const mockOpenOrders: Order[] = [
-  {
-    id: "1",
-    side: "buy",
-    type: "limit",
-    status: "open",
-    symbol: "BTC-EUR",
-    price: 50000,
-    amount: 0.1,
-    filled: 0,
-    remaining: 0.1,
-    timestamp: Date.now() - 3600000,
-    fee: 0,
-  },
-  {
-    id: "2",
-    side: "sell",
-    type: "limit",
-    status: "partial",
-    symbol: "BTC-EUR",
-    price: 52000,
-    amount: 0.05,
-    filled: 0.02,
-    remaining: 0.03,
-    timestamp: Date.now() - 1800000,
-    fee: 0.5,
-  },
-];
+// Generate realistic mock data based on current market prices
+const generateMockData = (selectedAsset: Asset) => {
+  const currentPrice = selectedAsset.price || 50000;
+  const symbol = `${selectedAsset.baseAsset}-${selectedAsset.quoteAsset}`;
+  
+  const mockOpenOrders: Order[] = [
+    {
+      id: "1",
+      side: "buy",
+      type: "limit",
+      status: "open",
+      symbol,
+      price: currentPrice * 0.98, // 2% below market
+      amount: 0.1,
+      filled: 0,
+      remaining: 0.1,
+      timestamp: Date.now() - 3600000,
+      fee: 0,
+    },
+    {
+      id: "2",
+      side: "sell",
+      type: "limit",
+      status: "partial",
+      symbol,
+      price: currentPrice * 1.02, // 2% above market
+      amount: 0.05,
+      filled: 0.02,
+      remaining: 0.03,
+      timestamp: Date.now() - 1800000,
+      fee: 0.5,
+    },
+  ];
 
-const mockOrderHistory: Order[] = [
-  {
-    id: "3",
-    side: "buy",
-    type: "market",
-    status: "filled",
-    symbol: "BTC-EUR",
-    price: 51000,
-    amount: 0.2,
-    filled: 0.2,
-    remaining: 0,
-    timestamp: Date.now() - 7200000,
-    fee: 2.0,
-  },
-];
+  const mockOrderHistory: Order[] = [
+    {
+      id: "3",
+      side: "buy",
+      type: "market",
+      status: "filled",
+      symbol,
+      price: currentPrice * 0.995, // Slightly below current
+      amount: 0.2,
+      filled: 0.2,
+      remaining: 0,
+      timestamp: Date.now() - 7200000,
+      fee: 2.0,
+    },
+  ];
 
-const mockTradeHistory: TradeHistory[] = [
-  {
-    id: "t1",
-    orderId: "3",
-    side: "buy",
-    symbol: "BTC-EUR",
-    price: 51000,
-    amount: 0.2,
-    fee: 2.0,
-    timestamp: Date.now() - 7200000,
-  },
-];
+  const mockTradeHistory: TradeHistory[] = [
+    {
+      id: "t1",
+      orderId: "3",
+      side: "buy",
+      symbol,
+      price: currentPrice * 0.995,
+      amount: 0.2,
+      fee: 2.0,
+      timestamp: Date.now() - 7200000,
+    },
+  ];
+
+  return { mockOpenOrders, mockOrderHistory, mockTradeHistory };
+};
 
 const mockBalances: Balance[] = [
   { asset: "BTC", total: 1.5, available: 1.35, locked: 0.15 },
@@ -125,14 +132,23 @@ const mockBalances: Balance[] = [
 
 export function EnhancedOrderManager({
   selectedAsset,
-  openOrders = mockOpenOrders,
-  orderHistory = mockOrderHistory,
-  tradeHistory = mockTradeHistory,
+  openOrders,
+  orderHistory,
+  tradeHistory,
   balances = mockBalances,
   onCancelOrder,
   onCancelAllOrders,
   onRefresh,
 }: EnhancedOrderManagerProps) {
+  // Generate realistic mock data based on current asset if no real data provided
+  const { mockOpenOrders, mockOrderHistory, mockTradeHistory } = useMemo(
+    () => generateMockData(selectedAsset),
+    [selectedAsset]
+  );
+
+  const actualOpenOrders = openOrders || mockOpenOrders;
+  const actualOrderHistory = orderHistory || mockOrderHistory;
+  const actualTradeHistory = tradeHistory || mockTradeHistory;
   const [activeTab, setActiveTab] = useState<TabType>("open-orders");
   const [selectedOrder, setSelectedOrder] = useState<string | null>(null);
 
@@ -140,17 +156,17 @@ export function EnhancedOrderManager({
     {
       id: "open-orders" as TabType,
       label: "Open Orders",
-      count: openOrders.length,
+      count: actualOpenOrders.length,
     },
     {
       id: "order-history" as TabType,
       label: "Order History",
-      count: orderHistory.length,
+      count: actualOrderHistory.length,
     },
     {
       id: "trade-history" as TabType,
       label: "Trade History",
-      count: tradeHistory.length,
+      count: actualTradeHistory.length,
     },
     { id: "assets" as TabType, label: "Assets", count: balances.length },
   ];
@@ -339,8 +355,8 @@ export function EnhancedOrderManager({
 
             {/* Orders */}
             <div className="flex-1 overflow-y-auto">
-              {openOrders.length > 0 ? (
-                openOrders.map((order) => (
+              {actualOpenOrders.length > 0 ? (
+                actualOpenOrders.map((order) => (
                   <OrderRow key={order.id} order={order} />
                 ))
               ) : (
@@ -374,8 +390,8 @@ export function EnhancedOrderManager({
 
             {/* Orders */}
             <div className="flex-1 overflow-y-auto">
-              {orderHistory.length > 0 ? (
-                orderHistory.map((order) => (
+              {actualOrderHistory.length > 0 ? (
+                actualOrderHistory.map((order) => (
                   <OrderRow key={order.id} order={order} />
                 ))
               ) : (
@@ -408,8 +424,8 @@ export function EnhancedOrderManager({
 
             {/* Trades */}
             <div className="flex-1 overflow-y-auto">
-              {tradeHistory.length > 0 ? (
-                tradeHistory.map((trade) => (
+              {actualTradeHistory.length > 0 ? (
+                actualTradeHistory.map((trade) => (
                   <TradeRow key={trade.id} trade={trade} />
                 ))
               ) : (
@@ -500,7 +516,7 @@ export function EnhancedOrderManager({
           activeTab === "trade-history") && (
           <div className="flex items-center justify-between px-3 py-2 border-b border-exchange-border bg-exchange-bg">
             <div className="flex items-center space-x-2">
-              {activeTab === "open-orders" && openOrders.length > 0 && (
+              {activeTab === "open-orders" && actualOpenOrders.length > 0 && (
                 <button
                   onClick={onCancelAllOrders}
                   className="px-3 py-1 text-xs bg-red-600 text-white rounded hover:bg-red-700 transition-colors"

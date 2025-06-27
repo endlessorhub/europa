@@ -21,6 +21,14 @@ export const ALPHAPOINT_CONFIG = {
   // Mock fallback
   ENABLE_MOCK_FALLBACK:
     process.env.NEXT_PUBLIC_ENABLE_MOCK_FALLBACK !== "false",
+
+  // Auth config
+  AUTH_CONFIG: {
+    APIKey: process.env.NEXT_PUBLIC_ALPHAPOINT_API_KEY || "",
+    UserId: process.env.NEXT_PUBLIC_ALPHAPOINT_USER_ID || "",
+    Signature: process.env.NEXT_PUBLIC_ALPHAPOINT_SIGNATURE || "",
+    Nonce: process.env.NEXT_PUBLIC_ALPHAPOINT_NONCE || "",
+  },
 };
 
 // Instrument mappings for different symbols

@@ -13,6 +13,7 @@ import type { Asset } from "@europa/types";
 import {
   useOrderbookWebsocket,
   useTradesWebsocket,
+  useAlphaPointInstruments,
 } from "@/lib/alphapoint-hooks";
 import { ThemeProvider } from "@/components/theme-provider";
 import { ClientOnly } from "./client-only";

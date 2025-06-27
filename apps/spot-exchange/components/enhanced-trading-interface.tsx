@@ -12,14 +12,20 @@ import type { Asset } from "@europa/types";
 import {
   useOrderbookWebsocket,
   useTradesWebsocket,
+  useAlphaPointInstruments,
 } from "@/lib/alphapoint-hooks";
 import { ThemeProvider } from "@/components/theme-provider";
 import { ClientOnly } from "./client-only";
 import { DragDropLayout, LayoutControls } from "./layout/drag-drop-layout";
 import { EnhancedHeader } from "./header/enhanced-header";
 import { EnhancedFooter } from "./footer/enhanced-footer";
+import WebSocketDebug from "./debug/websocket-debug";
 
 export default function EnhancedTradingInterface() {
+  // Get real instrument data
+  const { instruments, loading: instrumentsLoading } = useAlphaPointInstruments();
+  
+  // Initialize with fallback, then update with real data
   const [selectedAsset, setSelectedAsset] = useState<Asset>({
     id: "btc-eur",
     baseAsset: "BTC",
@@ -33,6 +39,18 @@ export default function EnhancedTradingInterface() {
     high24h: 52100.0,
     low24h: 50200.0,
   });
+
+
+
+  // Update selectedAsset with real data when available
+  useEffect(() => {
+    if (!instrumentsLoading && instruments.length > 0) {
+      const currentInstrument = instruments.find(asset => asset.id === selectedAsset.id) || instruments[0];
+      if (currentInstrument && currentInstrument.price > 0) {
+        setSelectedAsset(currentInstrument);
+      }
+    }
+  }, [instruments, instrumentsLoading, selectedAsset.id]);
 
   const {
     asks,
@@ -280,6 +298,9 @@ export default function EnhancedTradingInterface() {
 
         {/* Enhanced Footer */}
         <EnhancedFooter selectedAsset={selectedAsset} />
+        
+        {/* WebSocket Debug - Development Only */}
+        <WebSocketDebug symbol={selectedAsset.id} />
       </div>
     </ThemeProvider>
   );

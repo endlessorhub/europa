@@ -12,31 +12,30 @@ interface EnhancedFooterProps {
 }
 
 // Custom hook to manage multiple ticker subscriptions
+// Use mock data for footer to avoid duplicate subscriptions
 function useMultipleTickers() {
-  const symbols = ['btc-eur', 'eth-eur', 'sol-eur'] as const
-  
-  const btcTicker = useAlphaPointTicker({
-    OMSId: ALPHAPOINT_CONFIG.OMS_ID,
-    InstrumentId: ALPHAPOINT_INSTRUMENTS['btc-eur'],
-    autoSubscribe: true
-  })
-  
-  const ethTicker = useAlphaPointTicker({
-    OMSId: ALPHAPOINT_CONFIG.OMS_ID,
-    InstrumentId: ALPHAPOINT_INSTRUMENTS['eth-eur'],
-    autoSubscribe: true
-  })
-  
-  const solTicker = useAlphaPointTicker({
-    OMSId: ALPHAPOINT_CONFIG.OMS_ID,
-    InstrumentId: ALPHAPOINT_INSTRUMENTS['sol-eur'],
-    autoSubscribe: true
-  })
+  // Return mock ticker data since header already subscribes to real data
+  const mockTicker = {
+    ticker: {
+      LastTradedPx: 0,
+      CurrentDayPxChangePercent: 0,
+      CurrentDayPxChange: 0,
+      CurrentDayVolume: 0,
+      Rolling24HrVolume: 0,
+      SessionHigh: 0,
+      SessionLow: 0,
+    },
+    status: 'connected' as const,
+    error: null,
+    lastUpdate: Date.now(),
+    subscribe: () => Promise.resolve(),
+    unsubscribe: () => Promise.resolve(),
+  }
   
   return {
-    'btc-eur': btcTicker,
-    'eth-eur': ethTicker,
-    'sol-eur': solTicker,
+    'btc-eur': mockTicker,
+    'eth-eur': mockTicker,
+    'sol-eur': mockTicker,
   }
 }
 
