@@ -16,15 +16,15 @@ const subscriptionManager = {
   l2Subscriptions: new Set<number>(),
   tradeSubscriptions: new Set<number>(),
   tickerSubscriptions: new Set<number>(),
-  
+
   isL2Subscribed: (instrumentId: number) => subscriptionManager.l2Subscriptions.has(instrumentId),
   addL2Subscription: (instrumentId: number) => subscriptionManager.l2Subscriptions.add(instrumentId),
   removeL2Subscription: (instrumentId: number) => subscriptionManager.l2Subscriptions.delete(instrumentId),
-  
+
   isTradeSubscribed: (instrumentId: number) => subscriptionManager.tradeSubscriptions.has(instrumentId),
   addTradeSubscription: (instrumentId: number) => subscriptionManager.tradeSubscriptions.add(instrumentId),
   removeTradeSubscription: (instrumentId: number) => subscriptionManager.tradeSubscriptions.delete(instrumentId),
-  
+
   isTickerSubscribed: (instrumentId: number) => subscriptionManager.tickerSubscriptions.has(instrumentId),
   addTickerSubscription: (instrumentId: number) => subscriptionManager.tickerSubscriptions.add(instrumentId),
   removeTickerSubscription: (instrumentId: number) => subscriptionManager.tickerSubscriptions.delete(instrumentId),
@@ -103,82 +103,59 @@ export function useAlphaPointOrderbook(params: {
 
   // Function to transform AlphaPoint L2 data to our OrderbookEntry format
   const transformL2Data = useCallback((data: any) => {
-    console.log("🔄 Transforming L2 data:", data);
-    
-    if (!data || !data.Asks || !data.Bids) {
-      console.warn("⚠️ Invalid L2 data structure:", data);
-      return { asks: [], bids: [] };
+    // Handle the case where data is a flat array of objects with numeric properties
+    if (Array.isArray(data)) {
+      const asks: OrderbookEntry[] = [];
+      const bids: OrderbookEntry[] = [];
+
+      data.forEach((entry: any) => {
+        // Extract data from the flat structure according to AlphaPoint API documentation
+        const price = entry[6] || 0;
+        const quantity = entry[8] || 0;
+        const side = entry[9] || 0; // 0 = buy/bid, 1 = sell/ask
+
+        // Only process entries with valid price and quantity
+        if (price > 0 && quantity > 0) {
+          const orderbookEntry: OrderbookEntry = {
+            price: Number(price),
+            amount: Number(quantity),
+            total: 0,
+            side: side === 0 ? "buy" : "sell",
+            timestamp: Date.now(),
+          };
+
+          // Categorize by side according to AlphaPoint documentation
+          if (side === 1) {
+            // Side 1 = sell/ask
+            asks.push(orderbookEntry);
+          } else if (side === 0) {
+            // Side 0 = buy/bid
+            bids.push(orderbookEntry);
+          }
+        }
+      });
+
+      // Sort asks (lowest price first) and bids (highest price first)
+      asks.sort((a, b) => a.price - b.price);
+      bids.sort((a, b) => b.price - a.price);
+
+      // Calculate cumulative totals
+      let askTotal = 0;
+      asks.forEach((ask) => {
+        askTotal += ask.amount;
+        ask.total = askTotal;
+      });
+
+      let bidTotal = 0;
+      bids.forEach((bid) => {
+        bidTotal += bid.amount;
+        bid.total = bidTotal;
+      });
+
+      return { asks, bids };
     }
 
-    // AlphaPoint L2 format: [MDUpdateId, AccountId, Price, Quantity]
-    // But let's be flexible and handle different array lengths
-    const transformedAsks: OrderbookEntry[] = data.Asks.map((entry: number[]) => {
-      // Handle different possible array formats
-      let price: number, quantity: number;
-      
-      if (entry.length >= 4) {
-        // Format: [MDUpdateId, AccountId, Price, Quantity]
-        price = entry[2] ?? 0;
-        quantity = entry[3] ?? 0;
-      } else if (entry.length >= 2) {
-        // Format: [Price, Quantity]
-        price = entry[0] ?? 0;
-        quantity = entry[1] ?? 0;
-      } else {
-        console.warn("⚠️ Unknown ask entry format:", entry);
-        return { price: 0, amount: 0, total: 0 };
-      }
-
-      return {
-        price: Number(price),
-        amount: Number(quantity),
-        total: 0, // Will be calculated below
-      };
-    }).filter((entry: OrderbookEntry) => entry.price > 0 && entry.amount > 0);
-
-    const transformedBids: OrderbookEntry[] = data.Bids.map((entry: number[]) => {
-      // Handle different possible array formats
-      let price: number, quantity: number;
-      
-      if (entry.length >= 4) {
-        // Format: [MDUpdateId, AccountId, Price, Quantity]
-        price = entry[2] ?? 0;
-        quantity = entry[3] ?? 0;
-      } else if (entry.length >= 2) {
-        // Format: [Price, Quantity]
-        price = entry[0] ?? 0;
-        quantity = entry[1] ?? 0;
-      } else {
-        console.warn("⚠️ Unknown bid entry format:", entry);
-        return { price: 0, amount: 0, total: 0 };
-      }
-
-      return {
-        price: Number(price),
-        amount: Number(quantity),
-        total: 0, // Will be calculated below
-      };
-    }).filter((entry: OrderbookEntry) => entry.price > 0 && entry.amount > 0);
-
-    // Sort asks (lowest price first) and bids (highest price first)
-    transformedAsks.sort((a, b) => a.price - b.price);
-    transformedBids.sort((a, b) => b.price - a.price);
-
-    // Calculate cumulative totals
-    let askTotal = 0;
-    transformedAsks.forEach((ask) => {
-      askTotal += ask.amount;
-      ask.total = askTotal;
-    });
-
-    let bidTotal = 0;
-    transformedBids.forEach((bid) => {
-      bidTotal += bid.amount;
-      bid.total = bidTotal;
-    });
-
-    console.log(`✅ L2 transformation complete - Asks: ${transformedAsks.length}, Bids: ${transformedBids.length}`);
-    return { asks: transformedAsks, bids: transformedBids };
+    return { asks: [], bids: [] };
   }, []);
 
   // Get initial snapshot
@@ -212,9 +189,8 @@ export function useAlphaPointOrderbook(params: {
         return;
       }
 
-      console.log("Subscribing to L2 data for instrument:", params.InstrumentId);
       subscriptionManager.addL2Subscription(params.InstrumentId);
-      
+
       const response = await alphaPointAPI.subscribeL2(params, (data: any) => {
         // Handle real-time L2 updates
         if (data) {
@@ -245,7 +221,6 @@ export function useAlphaPointOrderbook(params: {
     if (!subscribedRef.current) return;
 
     try {
-      console.log("Unsubscribing from L2 data for instrument:", params.InstrumentId);
       await alphaPointAPI.unsubscribeL2(params);
       subscribedRef.current = false;
       subscriptionManager.removeL2Subscription(params.InstrumentId);
@@ -257,12 +232,10 @@ export function useAlphaPointOrderbook(params: {
   // Auto-subscribe effect
   useEffect(() => {
     if (autoSubscribe && typeof window !== "undefined") {
-      console.log(`🔄 Orderbook hook effect - InstrumentId: ${params.InstrumentId}, autoSubscribe: ${autoSubscribe}`);
-      
+
       // First, let's get available instruments to verify our InstrumentId is correct
       alphaPointAPI.getInstruments(params.OMSId).then(response => {
         if (response.success && response.data) {
-          console.log(`📋 Available instruments:`, response.data);
           const targetInstrument = response.data.find(inst => inst.InstrumentId === params.InstrumentId);
           if (targetInstrument) {
             console.log(`✅ Found target instrument:`, targetInstrument);
@@ -271,10 +244,9 @@ export function useAlphaPointOrderbook(params: {
           }
         }
       });
-      
+
       getSnapshot().then(() => {
         if (autoSubscribe && !subscribedRef.current) {
-          console.log(`🔄 About to subscribe to orderbook for InstrumentId: ${params.InstrumentId}`);
           subscribe();
         }
       }).catch(error => {
@@ -313,32 +285,23 @@ export function useAlphaPointTrades(params: {
   const { autoSubscribe = true } = params;
 
   // Transform AlphaPoint trade data to our Trade format
-  const transformTradeData = useCallback((data: any): Trade => {
-    console.log("🔄 Transforming trade data:", data);
-    
-    // Handle different possible trade data formats
-    const tradeId = data.TradeId || data.id || Math.random().toString();
-    const price = Number(data.Price || data.price || 0);
-    const amount = Number(data.Quantity || data.quantity || data.amount || 0);
-    const timestamp = data.Tradetime || data.timestamp || Date.now();
-    
-    // Determine side - AlphaPoint uses TakerSide where 0 = buy, 1 = sell
-    let side: "buy" | "sell" = "buy";
-    if (data.TakerSide !== undefined) {
-      side = data.TakerSide === 0 ? "buy" : "sell";
-    } else if (data.Side !== undefined) {
-      side = data.Side === 0 ? "buy" : "sell";
-    } else if (data.side) {
-      side = data.side;
-    }
-    
-    return {
-      id: tradeId.toString(),
-      price,
-      amount,
-      side,
-      timestamp,
-    };
+  const transformTradeData = useCallback((data: any): Trade[] => {
+    // Handle AlphaPoint SubscribeTrades format where data is an object with numeric properties
+    // 0: TradeId, 1: InstrumentId, 2: Quantity, 3: Price, 4: Order1, 5: Order2, 
+    // 6: Tradetime, 7: Direction, 8: TakerSide, 9: BlockTrade, 10: order1ClientId or order2ClientId
+    if (!Array.isArray(data)) return [];
+
+    const trades: Trade[] = data.map((trade) => {
+      return {
+        id: trade[0],
+        price: trade[3],
+        amount: trade[2],
+        side: trade[8] === 0 ? "buy" : "sell",
+        timestamp: trade[6],
+      } as Trade;
+    });
+
+    return trades;
   }, []);
 
   // Subscribe to real-time trades
@@ -349,15 +312,18 @@ export function useAlphaPointTrades(params: {
         return;
       }
 
-      console.log("Subscribing to trades for instrument:", params.InstrumentId);
       setStatus("connecting");
       setError(null);
 
       const response = await alphaPointAPI.subscribeTrades(
-        params,
-        (data: TradeData) => {
-          const trade = transformTradeData(data);
-          setTrades((prev) => [trade, ...prev].slice(0, 100)); // Keep last 100 trades
+        {
+          OMSId: params.OMSId,
+          InstrumentId: params.InstrumentId,
+          IncludeLastCount: 50, // Get last 50 trades
+        },
+        (data: any) => {
+          const trades: Trade[] = transformTradeData(data);
+          setTrades(trades); // Keep last 100 trades
         }
       );
 
@@ -379,7 +345,6 @@ export function useAlphaPointTrades(params: {
     if (!subscribedRef.current) return;
 
     try {
-      console.log("Unsubscribing from trades for instrument:", params.InstrumentId);
       await alphaPointAPI.unsubscribeTrades(params);
       subscribedRef.current = false;
     } catch (err) {
@@ -390,7 +355,6 @@ export function useAlphaPointTrades(params: {
   // Auto-subscribe effect
   useEffect(() => {
     if (autoSubscribe && typeof window !== "undefined" && !subscribedRef.current) {
-      console.log(`🔄 Trades hook effect - InstrumentId: ${params.InstrumentId}, autoSubscribe: ${autoSubscribe}`);
       subscribe().catch(error => {
         console.error(`❌ Error in trades subscription for InstrumentId: ${params.InstrumentId}:`, error);
       });
@@ -428,18 +392,15 @@ export function useAlphaPointLevel1(params: {
   const subscribe = useCallback(async () => {
     try {
       if (subscribedRef.current) {
-        console.log("Already subscribed to Level1, skipping...");
         return;
       }
 
-      console.log("Subscribing to Level1 for instrument:", params.InstrumentId);
       setStatus("connecting");
       setError(null);
 
       const response = await alphaPointAPI.subscribeLevel1(
         params,
         (data: any) => {
-          console.log("Level1UpdateEvent received:", data);
           setLevel1Data(data);
           setLastUpdate(Date.now());
         }
@@ -463,7 +424,6 @@ export function useAlphaPointLevel1(params: {
     if (!subscribedRef.current) return;
 
     try {
-      console.log("Unsubscribing from Level1 for instrument:", params.InstrumentId);
       await alphaPointAPI.unsubscribeLevel1(params);
       subscribedRef.current = false;
     } catch (err) {
@@ -510,18 +470,15 @@ export function useAlphaPointTicker(params: {
   const subscribe = useCallback(async () => {
     try {
       if (subscribedRef.current) {
-        console.log("Already subscribed to Level1, skipping...");
         return;
       }
 
-      console.log("Subscribing to Level1 for instrument:", params.InstrumentId);
       setStatus("connecting");
       setError(null);
 
       const response = await alphaPointAPI.subscribeLevel1(
         params,
         (data: any) => {
-          console.log("Level1UpdateEvent received:", data);
           setTicker(data);
           setLastUpdate(Date.now());
         }
@@ -545,7 +502,6 @@ export function useAlphaPointTicker(params: {
     if (!subscribedRef.current) return;
 
     try {
-      console.log("Unsubscribing from Level1 for instrument:", params.InstrumentId);
       await alphaPointAPI.unsubscribeLevel1(params);
       subscribedRef.current = false;
     } catch (err) {
@@ -735,7 +691,7 @@ export function useAlphaPointInstruments() {
 
     const transformedAssets: Asset[] = tickers.map(({ id, name, baseAsset, quoteAsset, ticker }) => {
       const tickerData = ticker.ticker
-      
+
       return {
         id,
         baseAsset,

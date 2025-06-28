@@ -18,10 +18,12 @@ export interface OrderbookEntry {
   price: number
   amount: number
   total: number
+  side: "buy" | "sell"
+  timestamp: number
 }
 
 export interface Trade {
-  id: string
+  id: number
   price: number
   amount: number
   side: "buy" | "sell"
