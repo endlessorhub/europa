@@ -17,6 +17,7 @@ import {
 import { ThemeProvider } from "@/components/theme-provider";
 import { ClientOnly } from "./client-only";
 import { DragDropLayout, LayoutControls } from "./layout/drag-drop-layout";
+import { DragHandleDots2Icon } from "@radix-ui/react-icons"
 
 // const DragIcon = DragHandleDots2Icon as React.ComponentType<{ className?: string }>
 
@@ -42,8 +43,8 @@ export default function TradingInterface() {
       <div className="flex flex-col h-full">
         <div className="widget-header px-3 py-2 border-b border-exchange-border flex items-center justify-between cursor-move">
           <div className="text-sm font-medium">Chart</div>
-          <div className="text-xs text-exchange-text-secondary">
-            Drag to move
+          <div className="text-xs text-exchange-text-secondary flex items-center gap-2">
+            <DragHandleDots2Icon className="h-4 w-4 text-exchange-text-secondary" />
           </div>
         </div>
         <div className="flex-1 overflow-hidden">
@@ -56,8 +57,8 @@ export default function TradingInterface() {
       <div className="flex flex-col h-full">
         <div className="widget-header px-3 py-2 border-b border-exchange-border flex items-center justify-between cursor-move">
           <div className="text-sm font-medium">Orderbook</div>
-          <div className="text-xs text-exchange-text-secondary">
-            Drag to move
+          <div className="text-xs text-exchange-text-secondary flex items-center gap-2">
+            <DragHandleDots2Icon className="h-4 w-4 text-exchange-text-secondary" />
           </div>
         </div>
         <div className="flex-1 overflow-hidden">
@@ -78,8 +79,8 @@ export default function TradingInterface() {
       <div className="flex flex-col h-full">
         <div className="widget-header px-3 py-2 border-b border-exchange-border flex items-center justify-between cursor-move">
           <div className="text-sm font-medium">Recent Trades</div>
-          <div className="text-xs text-exchange-text-secondary">
-            Drag to move
+          <div className="text-xs text-exchange-text-secondary flex items-center gap-2">
+            <DragHandleDots2Icon className="h-4 w-4 text-exchange-text-secondary" />
           </div>
         </div>
         <div className="flex-1 overflow-hidden">
@@ -100,8 +101,8 @@ export default function TradingInterface() {
       <div className="flex flex-col h-full">
         <div className="widget-header px-3 py-2 border-b border-exchange-border flex items-center justify-between cursor-move">
           <div className="text-sm font-medium">Place Order</div>
-          <div className="text-xs text-exchange-text-secondary">
-            Drag to move
+          <div className="text-xs text-exchange-text-secondary flex items-center gap-2">
+            <DragHandleDots2Icon className="h-4 w-4 text-exchange-text-secondary" />
           </div>
         </div>
         <div className="flex-1 overflow-auto">
@@ -119,8 +120,8 @@ export default function TradingInterface() {
       <div className="flex flex-col h-full">
         <div className="widget-header px-3 py-2 border-b border-exchange-border flex items-center justify-between cursor-move">
           <div className="text-sm font-medium">Orders</div>
-          <div className="text-xs text-exchange-text-secondary">
-            Drag to move
+          <div className="text-xs text-exchange-text-secondary flex items-center gap-2">
+            <DragHandleDots2Icon className="h-4 w-4 text-exchange-text-secondary" />
           </div>
         </div>
         <div className="flex-1 overflow-auto">
@@ -133,8 +134,8 @@ export default function TradingInterface() {
       <div className="flex flex-col h-full">
         <div className="widget-header px-3 py-2 border-b border-exchange-border flex items-center justify-between cursor-move">
           <div className="text-sm font-medium">Depth Chart</div>
-          <div className="text-xs text-exchange-text-secondary">
-            Drag to move
+          <div className="text-xs text-exchange-text-secondary flex items-center gap-2">
+            <DragHandleDots2Icon className="h-4 w-4 text-exchange-text-secondary" />
           </div>
         </div>
         <div className="flex-1 overflow-hidden">
@@ -155,8 +156,8 @@ export default function TradingInterface() {
       <div className="flex flex-col h-full">
         <div className="widget-header px-3 py-2 border-b border-exchange-border flex items-center justify-between cursor-move">
           <div className="text-sm font-medium">Latest News</div>
-          <div className="text-xs text-exchange-text-secondary">
-            Drag to move
+          <div className="text-xs text-exchange-text-secondary flex items-center gap-2">
+            <DragHandleDots2Icon className="h-4 w-4 text-exchange-text-secondary" />
           </div>
         </div>
         <div className="flex-1 overflow-auto">

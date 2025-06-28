@@ -8,7 +8,7 @@ export interface RecentTradesProps {
 
 export default function RecentTrades({ trades }: RecentTradesProps) {
   const formatTime = (timestamp: number) => {
-    const date = new Date(timestamp) || new Date()
+    const date = new Date(timestamp)
     return date.toLocaleTimeString("en-US", {
       hour: "2-digit",
       minute: "2-digit",
