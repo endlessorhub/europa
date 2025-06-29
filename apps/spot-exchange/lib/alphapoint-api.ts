@@ -354,9 +354,13 @@ export class AlphaPointAPI {
         {
           OMSId: params.OMSId,
           InstrumentId: params.InstrumentId,
-        },
-        callback
-      );
+        })
+        .then((data: any) => {
+          callback(data);
+        })
+        .catch((error: any) => {
+          console.error(`❌ SubscribeLevel1 failed:`, error);
+        });
 
       return {
         success: true,

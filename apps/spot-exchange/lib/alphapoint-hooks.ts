@@ -487,7 +487,6 @@ export function useAlphaPointTicker(params: {
       if (response.success) {
         subscribedRef.current = true;
         setStatus("connected");
-        console.log("Level1 subscription successful");
       } else {
         throw new Error(response.error || "Subscription failed");
       }

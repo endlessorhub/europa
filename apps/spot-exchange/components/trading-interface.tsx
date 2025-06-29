@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import TradingViewChart from "@europa/ui/trading/trading-view-chart";
 import Orderbook from "@europa/ui/trading/orderbook";
 import DepthChart from "@europa/ui/trading/depth-chart";
@@ -13,29 +13,40 @@ import type { Asset } from "@europa/types";
 import {
   useOrderbookWebsocket,
   useTradesWebsocket,
+  useAlphaPointInstruments,
 } from "@/lib/alphapoint-hooks";
 import { ThemeProvider } from "@/components/theme-provider";
 import { ClientOnly } from "./client-only";
 import { DragDropLayout, LayoutControls } from "./layout/drag-drop-layout";
 import { DragHandleDots2Icon } from "@radix-ui/react-icons"
 
-// const DragIcon = DragHandleDots2Icon as React.ComponentType<{ className?: string }>
+const defaultAsset = {
+  id: "btc-eur",
+  baseAsset: "BTC",
+  quoteAsset: "EUR",
+  name: "Bitcoin",
+  price: 51243.67,
+  priceChangePercent: 2.34,
+  priceChange24h: 1170.45,
+  volume: 1243567.89,
+  turnover24h: 63845678901.23,
+  high24h: 52100.0,
+  low24h: 50200.0,
+}
 
 export default function TradingInterface() {
-  const [selectedAsset, setSelectedAsset] = useState<Asset>({
-    id: "btc-eur",
-    baseAsset: "BTC",
-    quoteAsset: "EUR",
-    name: "Bitcoin",
-    price: 51243.67,
-    priceChangePercent: 2.34,
-    volume: 1243567.89,
-    high24h: 52100.0,
-    low24h: 50200.0,
-  });
+
+  const [selectedAsset, setSelectedAsset] = useState<Asset>(defaultAsset);
 
   const { asks, bids, status } = useOrderbookWebsocket(selectedAsset.id);
   const { trades } = useTradesWebsocket(selectedAsset.id);
+  const { instruments } = useAlphaPointInstruments();
+
+  useEffect(() => {
+    if (instruments.length > 0) {
+      setSelectedAsset(instruments[0] || defaultAsset);
+    }
+  }, [instruments, setSelectedAsset]);
 
   // Define all widgets that can be arranged in the layout
   const widgets = {
@@ -179,6 +190,7 @@ export default function TradingInterface() {
           <SubHeader
             selectedAsset={selectedAsset}
             onAssetChange={setSelectedAsset}
+            instruments={instruments}
           />
           <div className="container px-4 py-3">
             <LayoutControls />

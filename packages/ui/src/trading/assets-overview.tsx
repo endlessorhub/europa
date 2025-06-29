@@ -25,7 +25,9 @@ export default function AssetsOverview({ selectedAsset }: AssetsOverviewProps) {
   }
 
   const formatLargeNumber = (num: number) => {
-    if (num >= 1000000) {
+    if (num >= 1000000000) {
+      return `${(num / 1000000000).toFixed(2)}B`
+    } else if (num >= 1000000) {
       return `${(num / 1000000).toFixed(2)}M`
     } else if (num >= 1000) {
       return `${(num / 1000).toFixed(2)}K`
@@ -33,37 +35,58 @@ export default function AssetsOverview({ selectedAsset }: AssetsOverviewProps) {
     return num.toString()
   }
 
+  const isPositiveChange = selectedAsset.priceChangePercent >= 0
+  const priceChangeColor = isPositiveChange ? "text-exchange-green" : "text-exchange-red"
+  const priceColor = isPositiveChange ? "text-exchange-green" : "text-exchange-red"
+
   return (
     <div className="flex items-center">
       <div className="flex items-center space-x-6">
         <div className="flex items-center">
-          <span className="text-2xl font-medium">{formatCurrency(selectedAsset.price, 2)}</span>
-          <div
-            className={`flex items-center ml-2 ${selectedAsset.priceChangePercent >= 0 ? "text-exchange-green" : "text-exchange-red"}`}
-          >
-            {selectedAsset.priceChangePercent >= 0 ? (
+          <span className={`text-2xl font-medium ${priceColor}`}>
+            {formatCurrency(selectedAsset.price, 2)}
+          </span>
+          <div className={`flex items-center ml-2 ${priceChangeColor}`}>
+            {isPositiveChange ? (
               <ArrowUp className="h-3 w-3" />
             ) : (
               <ArrowDown className="h-3 w-3" />
             )}
-            <span className="ml-0.5 text-sm">{formatNumber(Math.abs(selectedAsset.priceChangePercent))}%</span>
+            <span className="ml-0.5 text-sm">
+              {isPositiveChange ? "+" : ""}{formatNumber(selectedAsset.priceChangePercent)}%
+            </span>
+            {selectedAsset.priceChange24h && (
+              <span className="ml-1 text-xs opacity-80">
+                ({isPositiveChange ? "+" : ""}{formatCurrency(Math.abs(selectedAsset.priceChange24h), 2)})
+              </span>
+            )}
           </div>
         </div>
 
         <div className="hidden md:flex items-center space-x-6 text-sm">
           <div className="flex flex-col">
             <span className="text-exchange-text-secondary">24h High</span>
-            <span>{formatCurrency(selectedAsset.high24h)}</span>
+            <span className="text-exchange-green">{formatCurrency(selectedAsset.high24h)}</span>
           </div>
 
           <div className="flex flex-col">
             <span className="text-exchange-text-secondary">24h Low</span>
-            <span>{formatCurrency(selectedAsset.low24h)}</span>
+            <span className="text-exchange-red">{formatCurrency(selectedAsset.low24h)}</span>
           </div>
 
           <div className="flex flex-col">
             <span className="text-exchange-text-secondary">24h Volume</span>
-            <span>{formatLargeNumber(selectedAsset.volume)} €</span>
+            <span>{formatLargeNumber(selectedAsset.volume)} {selectedAsset.baseAsset}</span>
+          </div>
+
+          <div className="flex flex-col">
+            <span className="text-exchange-text-secondary">24h Turnover</span>
+            <span>
+              {selectedAsset.turnover24h
+                ? formatLargeNumber(selectedAsset.turnover24h) + " " + selectedAsset.quoteAsset
+                : formatLargeNumber(selectedAsset.volume * selectedAsset.price) + " " + selectedAsset.quoteAsset
+              }
+            </span>
           </div>
         </div>
       </div>

@@ -5,7 +5,6 @@ import { Check, ChevronDown, Search, SortAsc, SortDesc } from "lucide-react"
 import { Button } from "../atoms/button"
 import {
   Command,
-  CommandEmpty,
   CommandGroup,
   CommandInput,
   CommandItem,
@@ -24,13 +23,6 @@ import {
 import { CryptoIcon } from "../icons/CryptoIcon"
 import type { Asset } from "@europa/types"
 
-// Hook to get real instrument data (to be implemented in consuming app)
-interface UseInstrumentsHook {
-  instruments: Asset[]
-  loading: boolean
-  error: string | null
-}
-
 // Fallback static data for when real data isn't available
 const fallbackAssets: Asset[] = [
   {
@@ -40,7 +32,9 @@ const fallbackAssets: Asset[] = [
     name: "Bitcoin",
     price: 51243.67,
     priceChangePercent: 2.34,
+    priceChange24h: 1170.45,
     volume: 1243567.89,
+    turnover24h: 63845678901.23,
     high24h: 52100.0,
     low24h: 50200.0,
   },
@@ -51,7 +45,9 @@ const fallbackAssets: Asset[] = [
     name: "Ethereum",
     price: 2543.21,
     priceChangePercent: 1.56,
+    priceChange24h: 39.12,
     volume: 987654.32,
+    turnover24h: 2512345678.90,
     high24h: 2600.0,
     low24h: 2500.0,
   },
@@ -62,7 +58,9 @@ const fallbackAssets: Asset[] = [
     name: "Solana",
     price: 143.78,
     priceChangePercent: 3.45,
+    priceChange24h: 4.80,
     volume: 456789.12,
+    turnover24h: 65687654.32,
     high24h: 150.0,
     low24h: 140.0,
   },
@@ -74,28 +72,18 @@ type SortDirection = "asc" | "desc"
 interface AssetSelectorProps {
   selectedAsset: Asset
   onAssetChange: (asset: Asset) => void
-  // Optional hook for real data - if not provided, uses fallback
-  useInstruments?: () => UseInstrumentsHook
+  instruments: Asset[]
 }
 
-export default function AssetSelector({ 
-  selectedAsset, 
+export default function AssetSelector({
+  selectedAsset,
   onAssetChange,
-  useInstruments 
+  instruments
 }: AssetSelectorProps) {
   const [open, setOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState("")
   const [sortBy, setSortBy] = useState<SortOption>("name")
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc")
-
-  // Use real data if hook provided, otherwise fallback
-  const instrumentsData = useInstruments?.() || {
-    instruments: fallbackAssets,
-    loading: false,
-    error: null
-  }
-
-  const { instruments, loading, error } = instrumentsData
 
   const toggleSortDirection = () => {
     setSortDirection(sortDirection === "asc" ? "desc" : "asc")
@@ -110,8 +98,10 @@ export default function AssetSelector({
     }
   }
 
+  const assets = instruments && instruments.length > 0 ? instruments : fallbackAssets
+
   const sortedAssets = useMemo(() => {
-    return [...instruments]
+    return [...assets]
       .filter((asset) => {
         if (!searchQuery) return true
         return (
@@ -137,7 +127,7 @@ export default function AssetSelector({
         }
         return sortDirection === "asc" ? comparison : -comparison
       })
-  }, [instruments, searchQuery, sortBy, sortDirection])
+  }, [assets, searchQuery, sortBy, sortDirection])
 
   const formatNumber = (num: number, decimals = 2) => {
     return num.toLocaleString("en-US", {
@@ -155,22 +145,6 @@ export default function AssetSelector({
       return `${(volume / 1000).toFixed(2)}K`
     }
     return volume.toFixed(2)
-  }
-
-  // Show loading state
-  if (loading) {
-    return (
-      <div className="flex items-center">
-        <Button
-          variant="ghost"
-          className="font-bold text-lg flex items-center gap-2 px-0 hover:bg-transparent"
-        >
-          <div className="w-6 h-6 rounded-full bg-exchange-bg-lighter animate-pulse"></div>
-          {selectedAsset ? `${selectedAsset.baseAsset}/${selectedAsset.quoteAsset}` : "Loading..."}
-          <ChevronDown className="h-4 w-4 opacity-50" />
-        </Button>
-      </div>
-    )
   }
 
   return (
@@ -245,9 +219,6 @@ export default function AssetSelector({
             </div>
 
             <CommandList>
-              <CommandEmpty>
-                {error ? `Error: ${error}` : "No asset found."}
-              </CommandEmpty>
               <CommandGroup>
                 {sortedAssets.map((asset) => (
                   <CommandItem
@@ -273,12 +244,16 @@ export default function AssetSelector({
                         <div className="text-right">
                           <div className="text-sm">{formatNumber(asset.price)}</div>
                           <div
-                            className={`text-xs ${
-                              asset.priceChangePercent >= 0 ? "text-exchange-green" : "text-exchange-red"
-                            }`}
+                            className={`text-xs ${asset.priceChangePercent >= 0 ? "text-exchange-green" : "text-exchange-red"
+                              }`}
                           >
                             {asset.priceChangePercent >= 0 ? "+" : ""}
                             {formatNumber(asset.priceChangePercent)}%
+                            {asset.priceChange24h && (
+                              <span className="ml-1 opacity-80">
+                                ({asset.priceChangePercent >= 0 ? "+" : ""}{formatNumber(Math.abs(asset.priceChange24h), 2)})
+                              </span>
+                            )}
                           </div>
                         </div>
                         <div className="text-right">

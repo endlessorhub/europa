@@ -4,30 +4,26 @@ import AssetSelector from "../trading/asset-selector"
 import AssetsOverview from "../trading/assets-overview"
 import type { Asset } from "@europa/types"
 
-interface UseInstrumentsHook {
-  instruments: Asset[]
-  loading: boolean
-  error: string | null
-}
-
 interface SubHeaderProps {
   selectedAsset: Asset
   onAssetChange: (asset: Asset) => void
-  useInstruments?: () => UseInstrumentsHook
+  instruments: Asset[]
 }
 
-export function SubHeader({ selectedAsset, onAssetChange, useInstruments }: SubHeaderProps) {
+export function SubHeader({ selectedAsset, onAssetChange, instruments }: SubHeaderProps) {
   return (
     <div className="w-full border-b border-exchange-border bg-exchange-bg-light">
       <div className="container px-4">
         <div className="flex md:flex-row items-start md:items-center justify-between py-2">
           <div className="flex items-center gap-4">
-            <AssetSelector 
-              selectedAsset={selectedAsset} 
+            <AssetSelector
+              selectedAsset={selectedAsset}
               onAssetChange={onAssetChange}
-              useInstruments={useInstruments}
+              instruments={instruments}
             />
-            <AssetsOverview selectedAsset={selectedAsset} />
+            <AssetsOverview
+              selectedAsset={selectedAsset}
+            />
           </div>
 
           <div className="flex items-center gap-2 mt-2 md:mt-0">
