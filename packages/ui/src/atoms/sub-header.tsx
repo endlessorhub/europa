@@ -1,6 +1,5 @@
 import { Clock, Star } from "lucide-react"
 import { Button } from "./button"
-import { Tabs, TabsList, TabsTrigger } from "./tabs"
 import AssetSelector from "../trading/asset-selector"
 import AssetsOverview from "../trading/assets-overview"
 import type { Asset } from "@europa/types"
@@ -42,35 +41,6 @@ export function SubHeader({ selectedAsset, onAssetChange, useInstruments }: SubH
             </Button>
           </div>
         </div>
-
-        <Tabs defaultValue="spot" className="w-full">
-          <TabsList className="bg-transparent p-0 h-auto border-b border-exchange-border w-full justify-start">
-            <TabsTrigger
-              value="spot"
-              className="rounded-none border-b-2 border-transparent data-[state=active]:border-exchange-primary bg-transparent px-4 py-2 data-[state=active]:bg-transparent"
-            >
-              Spot
-            </TabsTrigger>
-            <TabsTrigger
-              value="margin"
-              className="rounded-none border-b-2 border-transparent data-[state=active]:border-exchange-primary bg-transparent px-4 py-2 data-[state=active]:bg-transparent"
-            >
-              Margin
-            </TabsTrigger>
-            <TabsTrigger
-              value="futures"
-              className="rounded-none border-b-2 border-transparent data-[state=active]:border-exchange-primary bg-transparent px-4 py-2 data-[state=active]:bg-transparent"
-            >
-              Futures
-            </TabsTrigger>
-            <TabsTrigger
-              value="options"
-              className="rounded-none border-b-2 border-transparent data-[state=active]:border-exchange-primary bg-transparent px-4 py-2 data-[state=active]:bg-transparent"
-            >
-              Options
-            </TabsTrigger>
-          </TabsList>
-        </Tabs>
       </div>
     </div>
   )

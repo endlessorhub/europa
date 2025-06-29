@@ -1,4 +1,7 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+/* Import crypto-icons CSS */
+@import 'crypto-icons/font.css';
+@import 'crypto-icons/styles.css';
 /* Import UI package styles */
 @import '@europa/ui/styles.css';
 /* Import shared styles with CSS variables and custom styling */

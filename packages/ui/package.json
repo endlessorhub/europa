@@ -9,6 +9,9 @@
   ],
   "exports": {
     "./styles.css": "./dist/index.css",
+    "./icons": "./dist/icons/index.js",
+    "./trading": "./dist/trading/index.js",
+    "./atoms": "./dist/atoms/index.js",
     "./*": "./dist/*.js"
   },
   "license": "MIT",
@@ -57,6 +60,7 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cmdk": "1.0.4",
+    "crypto-icons": "^1.0.65",
     "date-fns": "^4.1.0",
     "embla-carousel-react": "8.5.1",
     "input-otp": "1.4.1",

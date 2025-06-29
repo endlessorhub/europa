@@ -21,6 +21,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem, DropdownMenuTrigger
 } from "../atoms/dropdown-menu"
+import { CryptoIcon } from "../icons/CryptoIcon"
 import type { Asset } from "@europa/types"
 
 // Hook to get real instrument data (to be implemented in consuming app)
@@ -42,7 +43,6 @@ const fallbackAssets: Asset[] = [
     volume: 1243567.89,
     high24h: 52100.0,
     low24h: 50200.0,
-    logo: "/crypto-logos/btc.png",
   },
   {
     id: "eth-eur",
@@ -54,7 +54,6 @@ const fallbackAssets: Asset[] = [
     volume: 987654.32,
     high24h: 2600.0,
     low24h: 2500.0,
-    logo: "/crypto-logos/eth.png",
   },
   {
     id: "sol-eur",
@@ -66,7 +65,6 @@ const fallbackAssets: Asset[] = [
     volume: 456789.12,
     high24h: 150.0,
     low24h: 140.0,
-    logo: "/crypto-logos/sol.png",
   },
 ]
 
@@ -185,14 +183,10 @@ export default function AssetSelector({
             aria-expanded={open}
             className="font-bold text-lg flex items-center gap-2 px-0 hover:bg-transparent"
           >
-            <img
-              src={selectedAsset.logo || `/crypto-logos/${selectedAsset.baseAsset.toLowerCase()}.svg`}
-              alt={selectedAsset.baseAsset}
-              className="w-6 h-6 rounded-full"
-              onError={(e) => {
-                // Fallback if image fails to load
-                e.currentTarget.src = `/placeholder.svg?height=24&width=24`
-              }}
+            <CryptoIcon
+              symbol={selectedAsset.baseAsset}
+              size={24}
+              className="rounded-full"
             />
             {selectedAsset ? `${selectedAsset.baseAsset}/${selectedAsset.quoteAsset}` : "Select asset"}
             <ChevronDown className="h-4 w-4 opacity-50" />
@@ -267,14 +261,10 @@ export default function AssetSelector({
                   >
                     <div className="flex items-center justify-between w-full">
                       <div className="flex items-center">
-                        <img
-                          src={asset.logo || `/crypto-logos/${asset.baseAsset.toLowerCase()}.svg`}
-                          alt={asset.baseAsset}
-                          className="w-5 h-5 rounded-full mr-2"
-                          onError={(e) => {
-                            // Fallback if image fails to load
-                            e.currentTarget.src = `/placeholder.svg?height=20&width=20`
-                          }}
+                        <CryptoIcon
+                          symbol={asset.baseAsset}
+                          size={20}
+                          className="rounded-full mr-2"
                         />
                         <span className="font-medium">{asset.baseAsset}</span>
                         <span className="text-exchange-text-secondary ml-1">/{asset.quoteAsset}</span>
