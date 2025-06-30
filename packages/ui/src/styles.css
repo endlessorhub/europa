@@ -69,6 +69,15 @@
   }
 }
 
+/* Marquee animation */
+@keyframes marquee {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+.animate-marquee {
+  animation: marquee 50s linear infinite;
+}
+
 @utility container {
   margin-inline: auto;
   padding-inline: 1rem;

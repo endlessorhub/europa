@@ -9,6 +9,7 @@ import OrderPlacement from "@europa/ui/trading/order-placement";
 import OrderManager from "@europa/ui/trading/order-manager";
 import LatestNews from "@europa/ui/trading/latest-news";
 import { SubHeader } from "@europa/ui/atoms/sub-header";
+import { Footer } from "@europa/ui/atoms/footer";
 import type { Asset } from "@europa/types";
 import {
   useOrderbookWebsocket,
@@ -40,7 +41,7 @@ export default function TradingInterface() {
 
   const { asks, bids, status } = useOrderbookWebsocket(selectedAsset.id);
   const { trades } = useTradesWebsocket(selectedAsset.id);
-  const { instruments } = useAlphaPointInstruments();
+  const { instruments, loading } = useAlphaPointInstruments();
 
   useEffect(() => {
     if (instruments.length > 0) {
@@ -199,6 +200,7 @@ export default function TradingInterface() {
             </div>
           </div>
         </div>
+        <Footer wsStatus={{ connected: !loading, latency: 50 }} tickers={instruments} />
       </ThemeProvider>
     </div>
   );
