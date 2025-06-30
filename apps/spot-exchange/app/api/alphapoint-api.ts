@@ -1,5 +1,5 @@
 import * as alphapoint from "alphapoint-apex-api";
-import { ALPHAPOINT_CONFIG } from "./alphapoint-config";
+import { ALPHAPOINT_CONFIG } from "@/config/alphapoint-config";
 
 // Types for AlphaPoint API responses
 export interface L2SnapshotData {

@@ -4,12 +4,9 @@ import { useEffect, useRef, useState, useCallback } from "react";
 import type { OrderbookEntry, Trade, OrderbookStatus, Asset } from "@europa/types";
 import {
   alphaPointAPI,
-  type L2SnapshotData,
-  type TradeData,
-  type TickerData,
-  type InstrumentData,
-} from "./alphapoint-api";
-import { ALPHAPOINT_CONFIG, ALPHAPOINT_INSTRUMENTS } from "./alphapoint-config";
+  type InstrumentData
+} from "../api/alphapoint-api";
+import { ALPHAPOINT_CONFIG, ALPHAPOINT_INSTRUMENTS } from "@/config/alphapoint-config";
 
 // Global subscription manager to prevent duplicate subscriptions
 const subscriptionManager = {

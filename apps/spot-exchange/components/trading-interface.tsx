@@ -15,7 +15,7 @@ import {
   useOrderbookWebsocket,
   useTradesWebsocket,
   useAlphaPointInstruments,
-} from "@/lib/alphapoint-hooks";
+} from "@/app/hooks/alphapoint-hooks";
 import { ThemeProvider } from "@/components/theme-provider";
 import { ClientOnly } from "./client-only";
 import { DragDropLayout, LayoutControls } from "./layout/drag-drop-layout";
