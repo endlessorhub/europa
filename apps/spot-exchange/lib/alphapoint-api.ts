@@ -1,6 +1,6 @@
 import * as alphapoint from "alphapoint-apex-api";
 import { ALPHAPOINT_CONFIG } from "@/config/alphapoint-config";
-import { AuthConfig, ApiResponse, L2SnapshotData, TickerData, InstrumentData } from "@europa/types";
+import { ApiResponse, L2SnapshotData, TickerData, InstrumentData } from "@europa/types";
 
 export class AlphaPointAPI {
   private apex: any;
@@ -8,17 +8,12 @@ export class AlphaPointAPI {
   private isConnected: boolean = false;
   private isAuthenticated: boolean = false;
   private connectionPromise: Promise<void> | null = null;
-  private authConfig: AuthConfig | null = null;
   private maxRetries = 5;
   private baseDelay = 1000; // 1 second
 
-  constructor(
-    wsUrl: string = ALPHAPOINT_CONFIG.WS_URL,
-    authConfig?: AuthConfig
-  ) {
+  constructor(wsUrl: string = ALPHAPOINT_CONFIG.WS_URL) {
     this.wsUrl = wsUrl;
     this.apex = null;
-    this.authConfig = authConfig || null;
   }
 
   /**
@@ -472,7 +467,4 @@ export class AlphaPointAPI {
 }
 
 // Singleton instance with proper configuration
-export const alphaPointAPI = new AlphaPointAPI(
-  ALPHAPOINT_CONFIG.WS_URL,
-  ALPHAPOINT_CONFIG.AUTH_CONFIG
-);
+export const alphaPointAPI = new AlphaPointAPI(ALPHAPOINT_CONFIG.WS_URL);
