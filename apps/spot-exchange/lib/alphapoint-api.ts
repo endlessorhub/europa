@@ -1,99 +1,6 @@
 import * as alphapoint from "alphapoint-apex-api";
 import { ALPHAPOINT_CONFIG } from "@/config/alphapoint-config";
-
-// Types for AlphaPoint API responses
-export interface L2SnapshotData {
-  OMSId: number;
-  InstrumentId: number;
-  Depth: number;
-  MDUpdateId: number;
-  LastUpdateTime: number;
-  Bids: Array<[number, number, number, number]>; // [MDUpdateId, AccountId, ActionDateTime, ActionType, Price, ProductPairCode, Quantity, Side]
-  Asks: Array<[number, number, number, number]>;
-}
-
-export interface TradeData {
-  TradeId: number;
-  InstrumentId: number;
-  Quantity: number;
-  Price: number;
-  Order1: number;
-  Order2: number;
-  Tradetime: number;
-  Direction: number;
-  TakerSide: number;
-  BlockTrade: boolean;
-  Order1ClientId: number;
-  Order2ClientId: number;
-}
-
-export interface TickerData {
-  OMSId: number;
-  InstrumentId: number;
-  BestBid: number;
-  BestOffer: number;
-  LastTradedPx: number;
-  LastTradedQty: number;
-  LastTradeTime: number;
-  SessionOpen: number;
-  SessionHigh: number;
-  SessionLow: number;
-  SessionClose: number;
-  Volume: number;
-  CurrentDayVolume: number;
-  CurrentDayNumTrades: number;
-  CurrentDayPxChange: number;
-  CurrentDayPxChangePercent: number;
-  Rolling24HrVolume: number;
-  Rolling24NumTrades: number;
-  Rolling24HrPxChange: number;
-  Rolling24HrPxChangePercent: number;
-}
-
-export interface InstrumentData {
-  OMSId: number;
-  InstrumentId: number;
-  Symbol: string;
-  Product1: number;
-  Product1Symbol: string;
-  Product2: number;
-  Product2Symbol: string;
-  InstrumentType: string;
-  VenueInstrumentId: number;
-  VenueId: number;
-  SortIndex: number;
-  SessionStatus: string;
-  PreviousSessionStatus: string;
-  SessionStatusDateTime: number;
-  SelfTradePrevention: boolean;
-  QuantityIncrement: number;
-  PriceIncrement: number;
-  MinimumQuantity: number;
-  MinimumPrice: number;
-  VenueSymbol: string;
-  IsDisable: boolean;
-  MasterDataId: number;
-  PriceCollarThreshold: number;
-  PriceCollarPercent: number;
-  PriceCollarEnabled: boolean;
-  PriceFloorLimit: number;
-  PriceCeilingLimit: number;
-  CreateWithMarketRunning: boolean;
-  AllowOnlyMarketMakerCounterParty: boolean;
-}
-
-export interface AuthConfig {
-  APIKey: string;
-  UserId: string;
-  Signature: string;
-  Nonce: string;
-}
-
-export interface ApiResponse<T> {
-  success: boolean;
-  data?: T;
-  error?: string;
-}
+import { AuthConfig, ApiResponse, L2SnapshotData, TickerData, InstrumentData } from "@europa/types";
 
 export class AlphaPointAPI {
   private apex: any;
@@ -102,6 +9,8 @@ export class AlphaPointAPI {
   private isAuthenticated: boolean = false;
   private connectionPromise: Promise<void> | null = null;
   private authConfig: AuthConfig | null = null;
+  private maxRetries = 5;
+  private baseDelay = 1000; // 1 second
 
   constructor(
     wsUrl: string = ALPHAPOINT_CONFIG.WS_URL,
@@ -113,62 +22,52 @@ export class AlphaPointAPI {
   }
 
   /**
-   * Initialize the APEX connection
+   * Initialize the APEX connection with retry and exponential backoff
    */
   async connect(): Promise<void> {
     if (this.connectionPromise) {
       return this.connectionPromise;
     }
 
-    this.connectionPromise = new Promise((resolve, reject) => {
+    let attempt = 0;
+    const tryConnect = async (resolve: () => void, reject: (err: any) => void) => {
       try {
         if (!alphapoint || !alphapoint.default || !alphapoint.default.APEX) {
           throw new Error("AlphaPoint SDK not properly loaded");
         }
         this.apex = new alphapoint.default.APEX(this.wsUrl);
 
-        // Give time for WebSocket to connect and test with a simple call
         setTimeout(async () => {
           try {
-            // Test the connection with a simple call to verify it's working
+
             this.isConnected = true;
-
-            // Auto-authenticate if auth config is provided
-            if (this.authConfig && this.authConfig.APIKey && !this.isAuthenticated) {
-              const authResult = await this.authenticateUser({
-                APIKey: this.authConfig.APIKey,
-                Signature: this.authConfig.Signature,
-                UserId: this.authConfig.UserId,
-                Nonce: this.authConfig.Nonce,
-              });
-
-              if (authResult.success) {
-                this.isAuthenticated = true;
-                console.log("✅ AlphaPoint user authenticated successfully");
-              } else {
-                console.warn(
-                  "⚠️ AlphaPoint authentication failed:",
-                  authResult.error
-                );
-                // Don't reject connection, just warn - can still use public endpoints
-              }
-            } else {
-              console.log("ℹ️ No authentication credentials - using public/demo access");
-            }
+            // Use getInstruments as a simple public call to verify connection
+            const result = await this.getInstruments(ALPHAPOINT_CONFIG.OMS_ID);
+            if (!result.success) throw new Error(result.error || "Unknown error");
 
             resolve();
           } catch (testError) {
-            console.error("❌ AlphaPoint API connection test failed:", testError);
             this.isConnected = false;
-            reject(testError);
+            attempt++;
+            if (attempt > this.maxRetries) {
+              console.error("❌ AlphaPoint API connection failed after max retries:", testError);
+              reject(testError);
+            } else {
+              const delay = this.baseDelay * Math.pow(2, attempt - 1);
+              console.warn(`Retrying AlphaPoint connection in ${delay}ms (attempt ${attempt})`);
+              setTimeout(() => tryConnect(resolve, reject), delay);
+            }
           }
         }, 2000);
       } catch (error) {
-        console.error("❌ Failed to initialize AlphaPoint API:", error);
         this.isConnected = false;
         this.connectionPromise = null;
         reject(error);
       }
+    };
+
+    this.connectionPromise = new Promise((resolve, reject) => {
+      tryConnect(resolve, reject);
     });
 
     return this.connectionPromise;

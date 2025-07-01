@@ -18,10 +18,6 @@ export const ALPHAPOINT_CONFIG = {
     process.env.NODE_ENV === "development" ||
     process.env.NEXT_PUBLIC_DEBUG_ALPHAPOINT === "true",
 
-  // Mock fallback
-  ENABLE_MOCK_FALLBACK:
-    process.env.NEXT_PUBLIC_ENABLE_MOCK_FALLBACK !== "false",
-
   // Auth config
   AUTH_CONFIG: {
     APIKey: process.env.NEXT_PUBLIC_ALPHAPOINT_API_KEY || "",
@@ -59,7 +55,6 @@ export function validateAlphaPointConfig() {
       wsUrl: config.WS_URL,
       omsId: config.OMS_ID,
       debug: config.DEBUG,
-      mockFallback: config.ENABLE_MOCK_FALLBACK,
     });
   }
 

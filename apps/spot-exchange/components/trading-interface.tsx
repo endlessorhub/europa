@@ -10,15 +10,16 @@ import OrderManager from "@europa/ui/trading/order-manager";
 import LatestNews from "@europa/ui/trading/latest-news";
 import { SubHeader } from "@europa/ui/atoms/sub-header";
 import { Footer } from "@europa/ui/atoms/footer";
+import { DragDropLayout, LayoutControls } from "@europa/ui/layout/drag-drop-layout";
+import { ClientOnly } from "@europa/ui/client-only";
+
 import type { Asset } from "@europa/types";
 import {
   useOrderbookWebsocket,
   useTradesWebsocket,
-  useAlphaPointInstruments,
-} from "@/app/hooks/alphapoint-hooks";
+} from "@/app/hooks/alpha-point-common";
+import useAlphaPointInstruments from "@/app/hooks/alpha-point-instruments";
 import { ThemeProvider } from "@/components/theme-provider";
-import { ClientOnly } from "./client-only";
-import { DragDropLayout, LayoutControls } from "./layout/drag-drop-layout";
 import { DragHandleDots2Icon } from "@radix-ui/react-icons"
 
 const defaultAsset = {

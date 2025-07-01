@@ -2,10 +2,8 @@
 
 import { useCallback, useMemo } from "react";
 import { Responsive, WidthProvider } from "react-grid-layout";
-import { useLayoutStore } from "@/lib/layout-store";
-import { ClientOnly } from "@/components/client-only";
-import "react-grid-layout/css/styles.css";
-import "react-resizable/css/styles.css";
+import { useLayoutStore } from "./layout-store";
+import { ClientOnly } from "../client-only";
 
 const ResponsiveGridLayout = WidthProvider(Responsive);
 
