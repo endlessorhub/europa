@@ -12,43 +12,44 @@ import { SubHeader } from "@europa/ui/atoms/sub-header";
 import { Footer } from "@europa/ui/atoms/footer";
 import { DragDropLayout, LayoutControls } from "@europa/ui/layout/drag-drop-layout";
 import { ClientOnly } from "@europa/ui/client-only";
-
 import type { Asset } from "@europa/types";
 import {
   useOrderbookWebsocket,
   useTradesWebsocket,
 } from "@/app/hooks/alpha-point-common";
-import useAlphaPointInstruments from "@/app/hooks/alpha-point-instruments";
+import useAlphaPointTickers from "@/app/hooks/alpha-point-tickers";
 import { ThemeProvider } from "@/components/theme-provider";
 import { DragHandleDots2Icon } from "@radix-ui/react-icons"
 
-const defaultAsset = {
-  id: "btc-eur",
+const defaultAsset: Asset = {
+  id: 1,
   baseAsset: "BTC",
-  quoteAsset: "EUR",
+  quoteAsset: "USD",
   name: "Bitcoin",
-  price: 51243.67,
-  priceChangePercent: 2.34,
-  priceChange24h: 1170.45,
-  volume: 1243567.89,
-  turnover24h: 63845678901.23,
-  high24h: 52100.0,
-  low24h: 50200.0,
+  price: 105312.47,
+  priceChangePercent: -1.74,
+  priceChange24h: -1851.2,
+  volume: 4.2908,
+  turnover24h: 45461149.0653,
+  high24h: 107163.67,
+  low24h: 105300.547,
 }
 
 export default function TradingInterface() {
-
   const [selectedAsset, setSelectedAsset] = useState<Asset>(defaultAsset);
-
   const { asks, bids, status } = useOrderbookWebsocket(selectedAsset.id);
   const { trades } = useTradesWebsocket(selectedAsset.id);
-  const { instruments, loading } = useAlphaPointInstruments();
+  const { tickers } = useAlphaPointTickers();
+  const [alltickers, setAllTickers] = useState<Asset[]>([]);
+  const [wsStatus, setWsStatus] = useState<{ connected: boolean, latency: number }>({ connected: false, latency: 0 });
 
   useEffect(() => {
-    if (instruments.length > 0) {
-      setSelectedAsset(instruments[0] || defaultAsset);
+    if (tickers.length > 0) {
+      setSelectedAsset(tickers[0] || defaultAsset);
+      setAllTickers(tickers);
+      setWsStatus({ connected: true, latency: 50 });
     }
-  }, [instruments, setSelectedAsset]);
+  }, [tickers]);
 
   // Define all widgets that can be arranged in the layout
   const widgets = {
@@ -61,7 +62,7 @@ export default function TradingInterface() {
           </div>
         </div>
         <div className="flex-1 overflow-hidden">
-          <TradingViewChart symbol={selectedAsset.id} />
+          <TradingViewChart symbol={`${selectedAsset.baseAsset}-${selectedAsset.quoteAsset}`} />
         </div>
       </div>
     ),
@@ -120,7 +121,7 @@ export default function TradingInterface() {
         </div>
         <div className="flex-1 overflow-auto">
           <OrderPlacement
-            symbol={selectedAsset.id}
+            symbol={`${selectedAsset.baseAsset}-${selectedAsset.quoteAsset}`}
             baseAsset={selectedAsset.baseAsset}
             quoteAsset={selectedAsset.quoteAsset}
             currentPrice={selectedAsset.price}
@@ -192,7 +193,7 @@ export default function TradingInterface() {
           <SubHeader
             selectedAsset={selectedAsset}
             onAssetChange={setSelectedAsset}
-            instruments={instruments}
+            instruments={alltickers}
           />
           <div className="container px-4 py-3">
             <LayoutControls />
@@ -201,7 +202,7 @@ export default function TradingInterface() {
             </div>
           </div>
         </div>
-        <Footer wsStatus={{ connected: !loading, latency: 50 }} tickers={instruments} />
+        <Footer wsStatus={wsStatus} tickers={alltickers} />
       </ThemeProvider>
     </div>
   );

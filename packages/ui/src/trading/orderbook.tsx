@@ -109,7 +109,7 @@ export default function Orderbook({
 
             <div className="py-1 text-center font-medium border-y border-exchange-border my-1">
               <span className={asks[0]?.price && bids[0]?.price && asks[0]?.price > bids[0]?.price ? "text-exchange-red" : "text-exchange-green"}>
-                {formatNumber(asks.length > 0 && bids.length > 0 ? ((asks[0]?.price ?? 0) + (bids[0]?.price ?? 0)) / 2 : 0)}
+                avg: {formatNumber(asks.length > 0 && bids.length > 0 ? ((asks[0]?.price ?? 0) + (bids[0]?.price ?? 0)) / 2 : 0)}
               </span>
             </div>
 

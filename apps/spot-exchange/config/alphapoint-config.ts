@@ -27,15 +27,6 @@ export const ALPHAPOINT_CONFIG = {
   },
 };
 
-// Instrument mappings for different symbols
-export const ALPHAPOINT_INSTRUMENTS = {
-  "btc-eur": 2,
-  "eth-eur": 3,
-  "sol-eur": 4,
-  "ada-eur": 5,
-  "dot-eur": 6,
-} as const;
-
 // Configuration validation
 export function validateAlphaPointConfig() {
   const config = ALPHAPOINT_CONFIG;
@@ -60,5 +51,3 @@ export function validateAlphaPointConfig() {
 
   return true;
 }
-
-export type AlphaPointSymbol = keyof typeof ALPHAPOINT_INSTRUMENTS;

@@ -178,6 +178,7 @@ export function LayoutControls() {
           "chart",
           "orderbook",
           "recent-trades",
+          "depth-chart",
           "order-placement",
           "order-manager",
           "latest-news",

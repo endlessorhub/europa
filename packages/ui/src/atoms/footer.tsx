@@ -6,7 +6,6 @@ import { formatTickerTitle } from "../libs/utils"
 export interface FooterProps {
 	wsStatus: {
 		connected: boolean;
-		latency?: number;
 	};
 	tickers: Asset[];
 	className?: string;
@@ -31,9 +30,6 @@ export const Footer: React.FC<FooterProps> = ({ wsStatus, tickers, className }) 
 				<span className="text-xs font-medium">
 					{wsStatus.connected ? "Connected" : "Disconnected"}
 				</span>
-				{typeof wsStatus.latency === "number" && (
-					<span className="text-xs ml-2 opacity-70">{wsStatus.latency}ms</span>
-				)}
 			</div>
 
 			{/* Price Ticker (scrolling) */}

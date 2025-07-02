@@ -94,7 +94,7 @@ export default function useAlphaPointTrades(params: {
     return () => {
       unsubscribe();
     };
-  }, [autoSubscribe, params.OMSId, params.InstrumentId]);
+  }, [autoSubscribe, params.InstrumentId]);
 
   return {
     trades,

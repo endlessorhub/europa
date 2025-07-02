@@ -1,8 +1,9 @@
 import * as alphapoint from "alphapoint-apex-api";
 import { ALPHAPOINT_CONFIG } from "@/config/alphapoint-config";
 import { ApiResponse, L2SnapshotData, TickerData, InstrumentData } from "@europa/types";
+import { EventEmitter } from "events";
 
-export class AlphaPointAPI {
+export class AlphaPointAPI extends EventEmitter {
   private apex: any;
   private wsUrl: string;
   private isConnected: boolean = false;
@@ -12,6 +13,7 @@ export class AlphaPointAPI {
   private baseDelay = 1000; // 1 second
 
   constructor(wsUrl: string = ALPHAPOINT_CONFIG.WS_URL) {
+    super();
     this.wsUrl = wsUrl;
     this.apex = null;
   }
@@ -27,6 +29,7 @@ export class AlphaPointAPI {
     let attempt = 0;
     const tryConnect = async (resolve: () => void, reject: (err: any) => void) => {
       try {
+        this.emit("connecting");
         if (!alphapoint || !alphapoint.default || !alphapoint.default.APEX) {
           throw new Error("AlphaPoint SDK not properly loaded");
         }
@@ -34,21 +37,23 @@ export class AlphaPointAPI {
 
         setTimeout(async () => {
           try {
-
             this.isConnected = true;
             // Use getInstruments as a simple public call to verify connection
             const result = await this.getInstruments(ALPHAPOINT_CONFIG.OMS_ID);
             if (!result.success) throw new Error(result.error || "Unknown error");
 
+            this.emit("connected");
             resolve();
           } catch (testError) {
             this.isConnected = false;
             attempt++;
             if (attempt > this.maxRetries) {
+              this.emit("failed", testError);
               console.error("❌ AlphaPoint API connection failed after max retries:", testError);
               reject(testError);
             } else {
               const delay = this.baseDelay * Math.pow(2, attempt - 1);
+              this.emit("retrying", { attempt, delay });
               console.warn(`Retrying AlphaPoint connection in ${delay}ms (attempt ${attempt})`);
               setTimeout(() => tryConnect(resolve, reject), delay);
             }
@@ -57,6 +62,7 @@ export class AlphaPointAPI {
       } catch (error) {
         this.isConnected = false;
         this.connectionPromise = null;
+        this.emit("failed", error);
         reject(error);
       }
     };
@@ -76,6 +82,7 @@ export class AlphaPointAPI {
       this.apex = null;
       this.isConnected = false;
       this.connectionPromise = null;
+      this.emit("disconnected");
     }
   }
 

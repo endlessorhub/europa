@@ -37,7 +37,7 @@ export default function useAlphaPointOrderbook(params: {
           const orderbookEntry: OrderbookEntry = {
             price: Number(price),
             amount: Number(quantity),
-            total: 0,
+            total: Number(price) * Number(quantity),
             side: side === 0 ? "buy" : "sell",
             timestamp: Date.now(),
           };
@@ -56,19 +56,6 @@ export default function useAlphaPointOrderbook(params: {
       // Sort asks (lowest price first) and bids (highest price first)
       asks.sort((a, b) => a.price - b.price);
       bids.sort((a, b) => b.price - a.price);
-
-      // Calculate cumulative totals
-      let askTotal = 0;
-      asks.forEach((ask) => {
-        askTotal += ask.amount;
-        ask.total = askTotal;
-      });
-
-      let bidTotal = 0;
-      bids.forEach((bid) => {
-        bidTotal += bid.amount;
-        bid.total = bidTotal;
-      });
 
       return { asks, bids };
     }
@@ -150,19 +137,6 @@ export default function useAlphaPointOrderbook(params: {
   // Auto-subscribe effect
   useEffect(() => {
     if (autoSubscribe && typeof window !== "undefined") {
-
-      // First, let's get available instruments to verify our InstrumentId is correct
-      alphaPointAPI.getInstruments(params.OMSId).then(response => {
-        if (response.success && response.data) {
-          const targetInstrument = response.data.find(inst => inst.InstrumentId === params.InstrumentId);
-          if (targetInstrument) {
-            console.log(`✅ Found target instrument:`, targetInstrument);
-          } else {
-            console.warn(`⚠️ InstrumentId ${params.InstrumentId} not found in available instruments`);
-          }
-        }
-      });
-
       getSnapshot().then(() => {
         if (autoSubscribe && !subscribedRef.current) {
           subscribe();

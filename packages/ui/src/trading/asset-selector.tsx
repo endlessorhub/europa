@@ -23,49 +23,6 @@ import {
 import { CryptoIcon } from "../icons/CryptoIcon"
 import type { Asset } from "@europa/types"
 
-// Fallback static data for when real data isn't available
-const fallbackAssets: Asset[] = [
-  {
-    id: "btc-eur",
-    baseAsset: "BTC",
-    quoteAsset: "EUR",
-    name: "Bitcoin",
-    price: 51243.67,
-    priceChangePercent: 2.34,
-    priceChange24h: 1170.45,
-    volume: 1243567.89,
-    turnover24h: 63845678901.23,
-    high24h: 52100.0,
-    low24h: 50200.0,
-  },
-  {
-    id: "eth-eur",
-    baseAsset: "ETH",
-    quoteAsset: "EUR",
-    name: "Ethereum",
-    price: 2543.21,
-    priceChangePercent: 1.56,
-    priceChange24h: 39.12,
-    volume: 987654.32,
-    turnover24h: 2512345678.90,
-    high24h: 2600.0,
-    low24h: 2500.0,
-  },
-  {
-    id: "sol-eur",
-    baseAsset: "SOL",
-    quoteAsset: "EUR",
-    name: "Solana",
-    price: 143.78,
-    priceChangePercent: 3.45,
-    priceChange24h: 4.80,
-    volume: 456789.12,
-    turnover24h: 65687654.32,
-    high24h: 150.0,
-    low24h: 140.0,
-  },
-]
-
 type SortOption = "name" | "price" | "priceChange" | "volume"
 type SortDirection = "asc" | "desc"
 
@@ -98,7 +55,7 @@ export default function AssetSelector({
     }
   }
 
-  const assets = instruments && instruments.length > 0 ? instruments : fallbackAssets
+  const assets = instruments && instruments.length > 0 ? instruments : [selectedAsset]
 
   const sortedAssets = useMemo(() => {
     return [...assets]
@@ -223,7 +180,7 @@ export default function AssetSelector({
                 {sortedAssets.map((asset) => (
                   <CommandItem
                     key={asset.id}
-                    value={asset.id}
+                    value={asset.id.toString()}
                     onSelect={() => {
                       onAssetChange(asset)
                       setOpen(false)

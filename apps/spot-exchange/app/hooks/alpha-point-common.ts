@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ALPHAPOINT_CONFIG, ALPHAPOINT_INSTRUMENTS } from "@/config/alphapoint-config";
+import { ALPHAPOINT_CONFIG } from "@/config/alphapoint-config";
 import useAlphaPointOrderbook from "./alpha-point-orderbook";
 import useAlphaPointTrades from "./alpha-point-trades";
 
@@ -36,10 +36,8 @@ function useIsClient() {
 }
 
 // High-level hook for orderbook WebSocket connection
-export function useOrderbookWebsocket(symbol: string) {
+export function useOrderbookWebsocket(instrumentId: number) {
   const isClient = useIsClient();
-  const instrumentId =
-    ALPHAPOINT_INSTRUMENTS[symbol as keyof typeof ALPHAPOINT_INSTRUMENTS] || 2; // Default to BTC
 
   // Use the AlphaPoint hook for real data only
   const { asks, bids, status } = useAlphaPointOrderbook({
@@ -54,10 +52,8 @@ export function useOrderbookWebsocket(symbol: string) {
 }
 
 // High-level hook for trades WebSocket connection
-export function useTradesWebsocket(symbol: string) {
+export function useTradesWebsocket(instrumentId: number) {
   const isClient = useIsClient();
-  const instrumentId =
-    ALPHAPOINT_INSTRUMENTS[symbol as keyof typeof ALPHAPOINT_INSTRUMENTS] || 2; // Default to BTC
 
   // Use the AlphaPoint hook for real trades data only
   const { trades, status } = useAlphaPointTrades({

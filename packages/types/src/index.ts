@@ -1,6 +1,6 @@
 // Common types used across the monorepo
 export interface Asset {
-  id: string
+  id: number
   baseAsset: string
   quoteAsset: string
   name: string
@@ -11,7 +11,6 @@ export interface Asset {
   turnover24h?: number
   high24h: number
   low24h: number
-  logo?: string
 }
 
 export interface OrderbookEntry {
