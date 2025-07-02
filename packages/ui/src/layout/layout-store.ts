@@ -69,46 +69,50 @@ interface LayoutState {
   resetToDefault: () => void;
 }
 
-// Default layout configuration
-const defaultLayout: LayoutItem[] = [
-  { i: "chart", x: 0, y: 0, w: 8, h: 4, minW: 4, minH: 3 },
-  { i: "orderbook", x: 8, y: 0, w: 2, h: 4, minW: 2, minH: 3 },
-  { i: "recent-trades", x: 10, y: 0, w: 2, h: 4, minW: 2, minH: 3 },
-  { i: "depth-chart", x: 0, y: 4, w: 4, h: 3, minW: 3, minH: 2 },
-  { i: "order-placement", x: 4, y: 4, w: 3, h: 3, minW: 3, minH: 3 },
-  { i: "order-manager", x: 7, y: 4, w: 3, h: 3, minW: 4, minH: 2 },
-  { i: "latest-news", x: 10, y: 4, w: 2, h: 3, minW: 3, minH: 2 },
+const professionalLgLayout: LayoutItem[] = [
+  { w: 8, h: 6, x: 0, y: 0, i: "chart", static: false, isDraggable: true, isResizable: true },
+  { w: 4, h: 6, x: 4, y: 6, i: "orderbook", static: false, isDraggable: true, isResizable: true },
+  { w: 4, h: 6, x: 8, y: 6, i: "recent-trades", static: false, isDraggable: true, isResizable: true },
+  { w: 4, h: 6, x: 0, y: 6, i: "order-placement", static: false, isDraggable: true, isResizable: true },
+  { w: 8, h: 6, x: 0, y: 12, i: "order-manager", static: false, isDraggable: true, isResizable: true },
+  { w: 4, h: 6, x: 8, y: 0, i: "depth-chart", minW: 3, minH: 5, static: false, isDraggable: true, isResizable: true },
+  { w: 4, h: 6, x: 8, y: 12, i: "latest-news", static: false, isDraggable: true, isResizable: true },
+];
+
+// Adapted layouts for other breakpoints and templates
+const professionalMdLayout: LayoutItem[] = [
+  { w: 7, h: 5, x: 0, y: 0, i: "chart", static: false, isDraggable: true, isResizable: true },
+  { w: 3, h: 4, x: 7, y: 0, i: "orderbook", static: false, isDraggable: true, isResizable: true },
+  { w: 3, h: 4, x: 7, y: 4, i: "recent-trades", static: false, isDraggable: true, isResizable: true },
+  { w: 3, h: 4, x: 0, y: 5, i: "order-placement", static: false, isDraggable: true, isResizable: true },
+  { w: 7, h: 4, x: 3, y: 5, i: "order-manager", static: false, isDraggable: true, isResizable: true },
+  { w: 3, h: 4, x: 7, y: 8, i: "depth-chart", minW: 3, minH: 5, static: false, isDraggable: true, isResizable: true },
+  { w: 3, h: 4, x: 0, y: 9, i: "latest-news", static: false, isDraggable: true, isResizable: true },
+];
+const professionalSmLayout: LayoutItem[] = [
+  { w: 6, h: 4, x: 0, y: 0, i: "chart", static: false, isDraggable: true, isResizable: true },
+  { w: 3, h: 3, x: 6, y: 0, i: "orderbook", static: false, isDraggable: true, isResizable: true },
+  { w: 3, h: 3, x: 6, y: 3, i: "recent-trades", static: false, isDraggable: true, isResizable: true },
+  { w: 3, h: 3, x: 0, y: 4, i: "order-placement", static: false, isDraggable: true, isResizable: true },
+  { w: 6, h: 3, x: 3, y: 4, i: "order-manager", static: false, isDraggable: true, isResizable: true },
+  { w: 3, h: 3, x: 6, y: 6, i: "depth-chart", minW: 3, minH: 5, static: false, isDraggable: true, isResizable: true },
+  { w: 3, h: 3, x: 0, y: 7, i: "latest-news", static: false, isDraggable: true, isResizable: true },
+];
+const professionalXsLayout: LayoutItem[] = [
+  { w: 4, h: 3, x: 0, y: 0, i: "chart", static: false, isDraggable: true, isResizable: true },
+  { w: 2, h: 2, x: 4, y: 0, i: "orderbook", static: false, isDraggable: true, isResizable: true },
+  { w: 2, h: 2, x: 4, y: 2, i: "recent-trades", static: false, isDraggable: true, isResizable: true },
+  { w: 2, h: 2, x: 0, y: 3, i: "order-placement", static: false, isDraggable: true, isResizable: true },
+  { w: 4, h: 2, x: 2, y: 3, i: "order-manager", static: false, isDraggable: true, isResizable: true },
+  { w: 2, h: 2, x: 4, y: 4, i: "depth-chart", minW: 2, minH: 2, static: false, isDraggable: true, isResizable: true },
+  { w: 2, h: 2, x: 0, y: 5, i: "latest-news", static: false, isDraggable: true, isResizable: true },
 ];
 
 const defaultBreakpoints = {
-  lg: defaultLayout,
-  md: [
-    { i: "chart", x: 0, y: 0, w: 6, h: 4, minW: 4, minH: 3 },
-    { i: "orderbook", x: 6, y: 0, w: 3, h: 2, minW: 2, minH: 2 },
-    { i: "recent-trades", x: 6, y: 2, w: 3, h: 2, minW: 2, minH: 2 },
-    { i: "depth-chart", x: 0, y: 4, w: 4, h: 3, minW: 3, minH: 2 },
-    { i: "order-placement", x: 4, y: 4, w: 3, h: 3, minW: 3, minH: 3 },
-    { i: "order-manager", x: 0, y: 7, w: 6, h: 2, minW: 4, minH: 2 },
-    { i: "latest-news", x: 6, y: 7, w: 3, h: 2, minW: 3, minH: 2 },
-  ],
-  sm: [
-    { i: "chart", x: 0, y: 0, w: 4, h: 3, minW: 4, minH: 3 },
-    { i: "orderbook", x: 0, y: 3, w: 2, h: 3, minW: 2, minH: 2 },
-    { i: "recent-trades", x: 2, y: 3, w: 2, h: 3, minW: 2, minH: 2 },
-    { i: "depth-chart", x: 0, y: 6, w: 4, h: 3, minW: 3, minH: 2 },
-    { i: "order-placement", x: 0, y: 9, w: 2, h: 3, minW: 2, minH: 3 },
-    { i: "order-manager", x: 2, y: 9, w: 2, h: 3, minW: 2, minH: 2 },
-    { i: "latest-news", x: 0, y: 12, w: 4, h: 2, minW: 3, minH: 2 },
-  ],
-  xs: [
-    { i: "chart", x: 0, y: 0, w: 2, h: 3, minW: 2, minH: 3 },
-    { i: "orderbook", x: 0, y: 3, w: 2, h: 3, minW: 2, minH: 2 },
-    { i: "recent-trades", x: 0, y: 6, w: 2, h: 3, minW: 2, minH: 2 },
-    { i: "depth-chart", x: 0, y: 9, w: 2, h: 3, minW: 2, minH: 2 },
-    { i: "order-placement", x: 0, y: 12, w: 2, h: 3, minW: 2, minH: 3 },
-    { i: "order-manager", x: 0, y: 15, w: 2, h: 3, minW: 2, minH: 2 },
-    { i: "latest-news", x: 0, y: 18, w: 2, h: 2, minW: 2, minH: 2 },
-  ],
+  lg: professionalLgLayout,
+  md: professionalMdLayout,
+  sm: professionalSmLayout,
+  xs: professionalXsLayout,
 };
 
 const defaultTemplates: LayoutTemplate[] = [
@@ -116,38 +120,48 @@ const defaultTemplates: LayoutTemplate[] = [
     id: "professional",
     name: "Professional",
     description: "Optimal layout for active traders",
-    layout: defaultLayout,
+    layout: professionalLgLayout,
     breakpoints: defaultBreakpoints,
   },
   {
     id: "compact",
     name: "Compact",
     description: "Compact layout for smaller screens",
-    layout: [
-      { i: "chart", x: 0, y: 0, w: 6, h: 4, minW: 4, minH: 3 },
-      { i: "orderbook", x: 6, y: 0, w: 3, h: 2, minW: 2, minH: 2 },
-      { i: "recent-trades", x: 9, y: 0, w: 3, h: 2, minW: 2, minH: 2 },
-      { i: "depth-chart", x: 0, y: 4, w: 4, h: 2, minW: 3, minH: 2 },
-      { i: "order-placement", x: 4, y: 4, w: 4, h: 2, minW: 3, minH: 2 },
-      { i: "order-manager", x: 8, y: 4, w: 4, h: 2, minW: 4, minH: 2 },
-      { i: "latest-news", x: 0, y: 6, w: 12, h: 2, minW: 3, minH: 2 },
-    ],
-    breakpoints: defaultBreakpoints,
+    layout: professionalSmLayout,
+    breakpoints: {
+      lg: professionalSmLayout,
+      md: professionalSmLayout,
+      sm: professionalSmLayout,
+      xs: professionalXsLayout,
+    },
   },
   {
     id: "analysis",
     name: "Analysis",
     description: "Chart-focused layout for technical analysis",
     layout: [
-      { i: "chart", x: 0, y: 0, w: 10, h: 5, minW: 4, minH: 3 },
-      { i: "orderbook", x: 10, y: 0, w: 2, h: 3, minW: 2, minH: 2 },
-      { i: "recent-trades", x: 10, y: 3, w: 2, h: 2, minW: 2, minH: 2 },
-      { i: "depth-chart", x: 0, y: 5, w: 4, h: 2, minW: 3, minH: 2 },
-      { i: "order-placement", x: 4, y: 5, w: 4, h: 2, minW: 3, minH: 2 },
-      { i: "order-manager", x: 8, y: 5, w: 2, h: 2, minW: 2, minH: 2 },
-      { i: "latest-news", x: 10, y: 5, w: 2, h: 2, minW: 2, minH: 2 },
+      { w: 12, h: 7, x: 0, y: 0, i: "chart", static: false, isDraggable: true, isResizable: true },
+      { w: 4, h: 6, x: 0, y: 7, i: "depth-chart", minW: 3, minH: 5, static: false, isDraggable: true, isResizable: true },
+      { w: 4, h: 6, x: 4, y: 7, i: "orderbook", static: false, isDraggable: true, isResizable: true },
+      { w: 4, h: 6, x: 8, y: 7, i: "recent-trades", static: false, isDraggable: true, isResizable: true },
+      { w: 8, h: 6, x: 0, y: 13, i: "order-manager", static: false, isDraggable: true, isResizable: true },
+      { w: 4, h: 6, x: 8, y: 13, i: "latest-news", static: false, isDraggable: true, isResizable: true },
+      { w: 4, h: 6, x: 0, y: 19, i: "order-placement", static: false, isDraggable: true, isResizable: true },
     ],
-    breakpoints: defaultBreakpoints,
+    breakpoints: {
+      lg: [
+        { w: 12, h: 7, x: 0, y: 0, i: "chart", static: false, isDraggable: true, isResizable: true },
+        { w: 4, h: 6, x: 0, y: 7, i: "depth-chart", minW: 3, minH: 5, static: false, isDraggable: true, isResizable: true },
+        { w: 4, h: 6, x: 4, y: 7, i: "orderbook", static: false, isDraggable: true, isResizable: true },
+        { w: 4, h: 6, x: 8, y: 7, i: "recent-trades", static: false, isDraggable: true, isResizable: true },
+        { w: 8, h: 6, x: 0, y: 13, i: "order-manager", static: false, isDraggable: true, isResizable: true },
+        { w: 4, h: 6, x: 8, y: 13, i: "latest-news", static: false, isDraggable: true, isResizable: true },
+        { w: 4, h: 6, x: 0, y: 19, i: "order-placement", static: false, isDraggable: true, isResizable: true },
+      ],
+      md: professionalMdLayout,
+      sm: professionalSmLayout,
+      xs: professionalXsLayout,
+    },
   },
 ];
 
@@ -155,7 +169,7 @@ export const useLayoutStore = create<LayoutState>()(
   persist(
     (set, get) => ({
       // Initial state
-      layout: defaultLayout,
+      layout: professionalLgLayout,
       breakpoints: defaultBreakpoints,
       currentBreakpoint: "lg",
 
@@ -167,8 +181,8 @@ export const useLayoutStore = create<LayoutState>()(
       isCompactVertical: true,
       margin: [8, 8],
       containerPadding: [8, 8],
-      rowHeight: 60,
-      cols: { lg: 12, md: 9, sm: 4, xs: 2 },
+      rowHeight: 80,
+      cols: { lg: 12, md: 11, sm: 4, xs: 2 },
 
       visibleWidgets: new Set([
         "chart",
@@ -250,7 +264,7 @@ export const useLayoutStore = create<LayoutState>()(
 
       resetToDefault: () => {
         set({
-          layout: defaultLayout,
+          layout: professionalLgLayout,
           breakpoints: defaultBreakpoints,
           activeTemplate: "professional",
           visibleWidgets: new Set([

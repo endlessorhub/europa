@@ -150,9 +150,6 @@ export default function DepthChart({ asks, bids }: DepthChartProps) {
 
   return (
     <div className="h-full exchange-card flex flex-col">
-      <div className="px-3 py-2 border-b border-exchange-border">
-        <div className="text-sm font-medium">Depth Chart</div>
-      </div>
       <div className="p-3 flex-1">
         <canvas ref={canvasRef} width={400} height={300} className="w-full h-full" />
       </div>
