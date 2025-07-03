@@ -92,6 +92,11 @@
   }
 }
 
+.selected-asset {
+  background-color: rgba(99, 102, 241, 0.1);
+  border-left: 2px solid #6366f1;
+}
+
 /*
   The default border color has changed to `currentcolor` in Tailwind CSS v4,
   so we've added these compatibility styles to make sure everything still

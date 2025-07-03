@@ -104,7 +104,7 @@ export default function AssetsOverview({ selectedAsset }: AssetsOverviewProps) {
           <div className="flex flex-col">
             <span className="text-exchange-text-secondary">24h Volume</span>
             <span>{formatLargeNumber(selectedAsset.volume)}
-              {showIcon && <CryptoIcon symbol={selectedAsset.baseAsset} className="inline-block ml-1 align-middle" size={14} />}
+              <CryptoIcon symbol={selectedAsset.baseAsset} className="inline-block ml-1 align-middle" size={14} />
             </span>
           </div>
 

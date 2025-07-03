@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useMemo } from "react"
-import { Check, ChevronDown, Search, SortAsc, SortDesc } from "lucide-react"
+import { ChevronDown, SortAsc, SortDesc } from "lucide-react"
 import { Button } from "../atoms/button"
 import {
   Command,
@@ -60,10 +60,13 @@ export default function AssetSelector({
   const sortedAssets = useMemo(() => {
     return [...assets]
       .filter((asset) => {
-        if (!searchQuery) return true
+        if (!searchQuery || searchQuery.length < 3) {
+          return true
+        }
+        const query = searchQuery.toLowerCase().trim()
         return (
-          asset.baseAsset.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          asset.name.toLowerCase().includes(searchQuery.toLowerCase())
+          asset.baseAsset.toLowerCase().includes(query) ||
+          asset.name.toLowerCase().includes(query)
         )
       })
       .sort((a, b) => {
@@ -124,9 +127,8 @@ export default function AssetSelector({
           </Button>
         </PopoverTrigger>
         <PopoverContent className="w-[350px] p-0 bg-exchange-bg-lighter border-exchange-border">
-          <Command className="bg-transparent">
+          <Command className="bg-transparent" shouldFilter={false}>
             <div className="flex items-center border-b border-exchange-border px-3 py-2">
-              <Search className="h-4 w-4 mr-2 text-exchange-text-secondary" />
               <CommandInput
                 placeholder="Search asset..."
                 className="h-8 border-0 focus:ring-0 bg-transparent"
@@ -185,7 +187,8 @@ export default function AssetSelector({
                       onAssetChange(asset)
                       setOpen(false)
                     }}
-                    className="hover:bg-exchange-bg-lightest"
+                    className={`hover:bg-exchange-bg-lightest ${selectedAsset.id === asset.id ? "selected-asset" : ""
+                      }`}
                   >
                     <div className="flex items-center justify-between w-full">
                       <div className="flex items-center">
@@ -217,7 +220,6 @@ export default function AssetSelector({
                           <div className="text-xs text-exchange-text-secondary">Vol</div>
                           <div className="text-xs">{formatVolume(asset.volume)}</div>
                         </div>
-                        {selectedAsset.id === asset.id && <Check className="h-4 w-4 text-exchange-primary" />}
                       </div>
                     </div>
                   </CommandItem>
