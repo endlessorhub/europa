@@ -11,7 +11,7 @@ export interface UseInstrumentsReturn {
   refetch: () => Promise<void>;
 }
 
-export default function useAlphaPointInstruments(): UseInstrumentsReturn {
+export default function useAPInstruments(): UseInstrumentsReturn {
   const [instruments, setInstruments] = useState<InstrumentData[]>([]);
   const [assets, setAssets] = useState<Asset[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -21,9 +21,9 @@ export default function useAlphaPointInstruments(): UseInstrumentsReturn {
     try {
       setIsLoading(true);
       setError(null);
-      
+
       const response = await alphaPointAPI.getInstruments(1); // OMS ID 1 for demo
-      
+
       if (response.success && response.data) {
         setInstruments(response.data);
         setAssets(instrumentsToAssets(response.data));

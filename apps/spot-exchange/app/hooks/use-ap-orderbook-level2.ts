@@ -1,15 +1,16 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import type { OrderbookEntry, OrderbookStatus } from "@europa/types";
 import { alphaPointAPI } from "@/lib/alphapoint-api";
-import { subscriptionManager } from "./alpha-point-common";
+import { subscriptionManager } from "@/app/context/subscription";
+import useIsClient from "./use-isclient";
+import { ALPHAPOINT_CONFIG } from "@/config/alphapoint-config";
 
 // Hook for Level 2 (Order Book) data
-export default function useAlphaPointOrderbook(params: {
-  OMSId: number;
-  InstrumentId: number;
-  Depth?: number;
-  autoSubscribe?: boolean;
-}) {
+export default function useAPOrderbookLevel2(instrumentId: number) {
+  const isClient = useIsClient();
+  const { OMS_ID, DEFAULT_DEPTH } = ALPHAPOINT_CONFIG;
+  const autoSubscribe = isClient;
+
   const [asks, setAsks] = useState<OrderbookEntry[]>([]);
   const [bids, setBids] = useState<OrderbookEntry[]>([]);
   const [status, setStatus] = useState<OrderbookStatus>("connecting");
@@ -17,7 +18,6 @@ export default function useAlphaPointOrderbook(params: {
   const [lastUpdate, setLastUpdate] = useState<number>(0);
 
   const subscribedRef = useRef(false);
-  const { autoSubscribe = true } = params;
 
   // Function to transform AlphaPoint L2 data to our OrderbookEntry format
   const transformL2Data = useCallback((data: any) => {
@@ -69,7 +69,11 @@ export default function useAlphaPointOrderbook(params: {
       setStatus("connecting");
       setError(null);
 
-      const response = await alphaPointAPI.getL2Snapshot(params);
+      const response = await alphaPointAPI.getL2Snapshot({
+        OMSId: OMS_ID,
+        InstrumentId: instrumentId,
+        Depth: DEFAULT_DEPTH,
+      });
 
       if (response.success && response.data) {
         const { asks, bids } = transformL2Data(response.data);
@@ -84,19 +88,23 @@ export default function useAlphaPointOrderbook(params: {
       setStatus("disconnected");
       setError(err instanceof Error ? err.message : "Unknown error");
     }
-  }, [params.OMSId, params.InstrumentId, params.Depth, transformL2Data]);
+  }, [OMS_ID, instrumentId, DEFAULT_DEPTH, transformL2Data]);
 
   // Subscribe to real-time updates
   const subscribe = useCallback(async () => {
     try {
-      if (subscribedRef.current || subscriptionManager.isL2Subscribed(params.InstrumentId)) {
-        console.log("Already subscribed to L2 data for instrument", params.InstrumentId, "skipping...");
+      if (subscribedRef.current || subscriptionManager.isL2Subscribed(instrumentId)) {
+        console.log("Already subscribed to L2 data for instrument", instrumentId, "skipping...");
         return;
       }
 
-      subscriptionManager.addL2Subscription(params.InstrumentId);
+      subscriptionManager.addL2Subscription(instrumentId);
 
-      const response = await alphaPointAPI.subscribeL2(params, (data: any) => {
+      const response = await alphaPointAPI.subscribeL2({
+        OMSId: OMS_ID,
+        InstrumentId: instrumentId,
+        Depth: DEFAULT_DEPTH,
+      }, (data: any) => {
         // Handle real-time L2 updates
         if (data) {
           const { asks, bids } = transformL2Data(data);
@@ -109,30 +117,33 @@ export default function useAlphaPointOrderbook(params: {
       if (response.success) {
         subscribedRef.current = true;
         setStatus("connected");
-        console.log("L2 subscription successful for instrument:", params.InstrumentId);
+        console.log("L2 subscription successful for instrument:", instrumentId);
       } else {
-        subscriptionManager.removeL2Subscription(params.InstrumentId);
+        subscriptionManager.removeL2Subscription(instrumentId);
         throw new Error(response.error || "Subscription failed");
       }
     } catch (err) {
-      subscriptionManager.removeL2Subscription(params.InstrumentId);
+      subscriptionManager.removeL2Subscription(instrumentId);
       setStatus("disconnected");
       setError(err instanceof Error ? err.message : "Subscription error");
     }
-  }, [params.OMSId, params.InstrumentId, params.Depth, transformL2Data]);
+  }, [OMS_ID, instrumentId, DEFAULT_DEPTH, transformL2Data]);
 
   // Unsubscribe
   const unsubscribe = useCallback(async () => {
     if (!subscribedRef.current) return;
 
     try {
-      await alphaPointAPI.unsubscribeL2(params);
+      await alphaPointAPI.unsubscribeL2({
+        OMSId: OMS_ID,
+        InstrumentId: instrumentId,
+      });
       subscribedRef.current = false;
-      subscriptionManager.removeL2Subscription(params.InstrumentId);
+      subscriptionManager.removeL2Subscription(instrumentId);
     } catch (err) {
       console.error("Unsubscribe error:", err);
     }
-  }, [params.OMSId, params.InstrumentId]);
+  }, [OMS_ID, instrumentId]);
 
   // Auto-subscribe effect
   useEffect(() => {
@@ -142,14 +153,14 @@ export default function useAlphaPointOrderbook(params: {
           subscribe();
         }
       }).catch(error => {
-        console.error(`❌ Error in orderbook subscription for InstrumentId: ${params.InstrumentId}:`, error);
+        console.error(`❌ Error in orderbook subscription for InstrumentId: ${instrumentId}:`, error);
       });
     }
 
     return () => {
       unsubscribe();
     };
-  }, [autoSubscribe, params.OMSId, params.InstrumentId, params.Depth]);
+  }, [autoSubscribe, OMS_ID, instrumentId, DEFAULT_DEPTH]);
 
   return {
     asks,

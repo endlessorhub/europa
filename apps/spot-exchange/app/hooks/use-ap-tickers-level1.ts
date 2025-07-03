@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { Asset } from '@europa/types';
 import { alphaPointAPI } from '@/lib/alphapoint-api';
-import useAlphaPointInstruments from './alpha-point-instruments';
+import useAPInstruments from './use-ap-instruments';
 
 export interface UseTickersReturn {
   tickers: Asset[];
@@ -9,14 +9,14 @@ export interface UseTickersReturn {
   error: string | null;
 }
 
-export default function useAlphaPointTickers(): UseTickersReturn {
+export default function useAPTickersLevel1(): UseTickersReturn {
   const [tickers, setTickers] = useState<Asset[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const subscribedRef = useRef<Set<string>>(new Set());
 
   // Get instruments
-  const { instruments, isLoading: instrumentsLoading, error: instrumentsError } = useAlphaPointInstruments();
+  const { instruments, isLoading: instrumentsLoading, error: instrumentsError } = useAPInstruments();
 
   // Initialize basic assets from instruments
   useEffect(() => {

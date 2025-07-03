@@ -8,6 +8,9 @@ export const ALPHAPOINT_CONFIG = {
   // OMS Configuration
   OMS_ID: Number(process.env.NEXT_PUBLIC_ALPHAPOINT_OMS_ID) || 1,
 
+  // Default depth for orderbook
+  DEFAULT_DEPTH: 15,
+
   // Connection settings
   CONNECTION_TIMEOUT: 5000,
   RECONNECT_DELAY: 3000,
@@ -16,15 +19,7 @@ export const ALPHAPOINT_CONFIG = {
   // Debug mode
   DEBUG:
     process.env.NODE_ENV === "development" ||
-    process.env.NEXT_PUBLIC_DEBUG_ALPHAPOINT === "true",
-
-  // Auth config
-  AUTH_CONFIG: {
-    APIKey: process.env.NEXT_PUBLIC_ALPHAPOINT_API_KEY || "",
-    UserId: process.env.NEXT_PUBLIC_ALPHAPOINT_USER_ID || "",
-    Signature: process.env.NEXT_PUBLIC_ALPHAPOINT_SIGNATURE || "",
-    Nonce: process.env.NEXT_PUBLIC_ALPHAPOINT_NONCE || "",
-  },
+    process.env.NEXT_PUBLIC_DEBUG_ALPHAPOINT === "true"
 };
 
 // Configuration validation

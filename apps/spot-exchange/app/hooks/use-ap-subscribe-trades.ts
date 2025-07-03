@@ -1,19 +1,20 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import type { Trade, OrderbookStatus } from "@europa/types";
 import { alphaPointAPI } from "@/lib/alphapoint-api";
+import { ALPHAPOINT_CONFIG } from "@/config/alphapoint-config";
+import useIsClient from "./use-isclient";
 
 // Hook for trades data
-export default function useAlphaPointTrades(params: {
-  OMSId: number;
-  InstrumentId: number;
-  autoSubscribe?: boolean;
-}) {
+export default function useAPSubscribeTrades(instrumentId: number) {
+  const isClient = useIsClient();
+  const { OMS_ID } = ALPHAPOINT_CONFIG;
+  const autoSubscribe = isClient;
+
   const [trades, setTrades] = useState<Trade[]>([]);
   const [status, setStatus] = useState<OrderbookStatus>("connecting");
   const [error, setError] = useState<string | null>(null);
 
   const subscribedRef = useRef(false);
-  const { autoSubscribe = true } = params;
 
   // Transform AlphaPoint trade data to our Trade format
   const transformTradeData = useCallback((data: any): Trade[] => {
@@ -48,8 +49,8 @@ export default function useAlphaPointTrades(params: {
 
       const response = await alphaPointAPI.subscribeTrades(
         {
-          OMSId: params.OMSId,
-          InstrumentId: params.InstrumentId,
+          OMSId: OMS_ID,
+          InstrumentId: instrumentId,
           IncludeLastCount: 50, // Get last 50 trades
         },
         (data: any) => {
@@ -69,32 +70,35 @@ export default function useAlphaPointTrades(params: {
       setStatus("disconnected");
       setError(err instanceof Error ? err.message : "Subscription error");
     }
-  }, [params.OMSId, params.InstrumentId, transformTradeData]);
+  }, [OMS_ID, instrumentId, transformTradeData]);
 
   // Unsubscribe
   const unsubscribe = useCallback(async () => {
     if (!subscribedRef.current) return;
 
     try {
-      await alphaPointAPI.unsubscribeTrades(params);
+      await alphaPointAPI.unsubscribeTrades({
+        OMSId: OMS_ID,
+        InstrumentId: instrumentId,
+      });
       subscribedRef.current = false;
     } catch (err) {
       console.error("Unsubscribe error:", err);
     }
-  }, [params.OMSId, params.InstrumentId]);
+  }, [OMS_ID, instrumentId]);
 
   // Auto-subscribe effect
   useEffect(() => {
     if (autoSubscribe && typeof window !== "undefined" && !subscribedRef.current) {
       subscribe().catch(error => {
-        console.error(`❌ Error in trades subscription for InstrumentId: ${params.InstrumentId}:`, error);
+        console.error(`❌ Error in trades subscription for InstrumentId: ${instrumentId}:`, error);
       });
     }
 
     return () => {
       unsubscribe();
     };
-  }, [autoSubscribe, params.InstrumentId]);
+  }, [autoSubscribe, OMS_ID, instrumentId]);
 
   return {
     trades,

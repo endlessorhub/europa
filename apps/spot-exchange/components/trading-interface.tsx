@@ -13,11 +13,9 @@ import { Footer } from "@europa/ui/atoms/footer";
 import { DragDropLayout, LayoutControls } from "@europa/ui/layout/drag-drop-layout";
 import { ClientOnly } from "@europa/ui/client-only";
 import type { Asset } from "@europa/types";
-import {
-  useOrderbookWebsocket,
-  useTradesWebsocket,
-} from "@/app/hooks/alpha-point-common";
-import useAlphaPointTickers from "@/app/hooks/alpha-point-tickers";
+import useAPOrderbookLevel2 from "@/app/hooks/use-ap-orderbook-level2";
+import useAPSubscribeTrades from "@/app/hooks/use-ap-subscribe-trades";
+import useAPTickersLevel1 from "@/app/hooks/use-ap-tickers-level1";
 import { ThemeProvider } from "@/components/theme-provider";
 import { DragHandleDots2Icon } from "@radix-ui/react-icons"
 
@@ -37,9 +35,9 @@ const defaultAsset: Asset = {
 
 export default function TradingInterface() {
   const [selectedAsset, setSelectedAsset] = useState<Asset>(defaultAsset);
-  const { asks, bids, status } = useOrderbookWebsocket(selectedAsset.id);
-  const { trades } = useTradesWebsocket(selectedAsset.id);
-  const { tickers } = useAlphaPointTickers();
+  const { asks, bids, status } = useAPOrderbookLevel2(selectedAsset.id);
+  const { trades } = useAPSubscribeTrades(selectedAsset.id);
+  const { tickers } = useAPTickersLevel1();
   const [alltickers, setAllTickers] = useState<Asset[]>([]);
   const [wsStatus, setWsStatus] = useState<{ connected: boolean, latency: number }>({ connected: false, latency: 0 });
 
