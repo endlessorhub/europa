@@ -24,26 +24,26 @@ const defaultAsset: Asset = {
   baseAsset: "BTC",
   quoteAsset: "USD",
   name: "Bitcoin",
-  price: 105312.47,
-  priceChangePercent: -1.74,
-  priceChange24h: -1851.2,
-  volume: 4.2908,
-  turnover24h: 45461149.0653,
-  high24h: 107163.67,
-  low24h: 105300.547,
+  price: 0,
+  priceChangePercent: 0,
+  priceChange24h: 0,
+  volume: 0,
+  turnover24h: 0,
+  high24h: 0,
+  low24h: 0,
 }
 
 export default function TradingInterface() {
   const [selectedAsset, setSelectedAsset] = useState<Asset>(defaultAsset);
   const { asks, bids, status } = useAPOrderbookLevel2(selectedAsset.id);
   const { trades } = useAPSubscribeTrades(selectedAsset.id);
-  const { tickers } = useAPTickersLevel1();
+  const { tickers, isLoading } = useAPTickersLevel1();
   const [alltickers, setAllTickers] = useState<Asset[]>([]);
   const [wsStatus, setWsStatus] = useState<{ connected: boolean, latency: number }>({ connected: false, latency: 0 });
 
   useEffect(() => {
     if (tickers.length > 0) {
-      setSelectedAsset(tickers[0] || defaultAsset);
+      setSelectedAsset(tickers[0]!);
       setAllTickers(tickers);
       setWsStatus({ connected: true, latency: 50 });
     }
@@ -192,6 +192,7 @@ export default function TradingInterface() {
             selectedAsset={selectedAsset}
             onAssetChange={setSelectedAsset}
             instruments={alltickers}
+            isLoading={isLoading}
           />
           <div className="container px-4 py-3">
             <LayoutControls />

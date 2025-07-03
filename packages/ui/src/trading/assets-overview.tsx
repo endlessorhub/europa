@@ -7,9 +7,10 @@ import { FIAT_CURRENCIES } from "../libs/utils"
 
 interface AssetsOverviewProps {
   selectedAsset: Asset
+  isLoading: boolean
 }
 
-export default function AssetsOverview({ selectedAsset }: AssetsOverviewProps) {
+export default function AssetsOverview({ selectedAsset, isLoading }: AssetsOverviewProps) {
   const isFiat = (code: string) => FIAT_CURRENCIES.includes(code.toUpperCase())
 
   const formatNumber = (num: number, decimals = 2) => {
@@ -49,6 +50,16 @@ export default function AssetsOverview({ selectedAsset }: AssetsOverviewProps) {
   const priceColor = isPositiveChange ? "text-exchange-green" : "text-exchange-red"
   const quoteAsset = selectedAsset.quoteAsset
   const showIcon = !isFiat(quoteAsset)
+
+  if (isLoading) {
+    return <div className="flex items-center">
+      <div className="flex items-center space-x-6">
+        <div className="flex items-center">
+          <span className="font-medium text-exchange-text-secondary">Loading...</span>
+        </div>
+      </div>
+    </div>
+  }
 
   return (
     <div className="flex items-center">

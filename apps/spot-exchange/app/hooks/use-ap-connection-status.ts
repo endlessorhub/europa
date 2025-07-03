@@ -10,7 +10,7 @@ export interface ConnectionStatus {
 	error?: string | null;
 }
 
-export default function useAPConnectionStatus() {
+export default function useAPWebsocketConnectionStatus() {
 	const [status, setStatus] = useState<ConnectionStatus>({
 		connected: false,
 		status: "disconnected",

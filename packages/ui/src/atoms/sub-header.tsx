@@ -8,9 +8,10 @@ interface SubHeaderProps {
   selectedAsset: Asset
   onAssetChange: (asset: Asset) => void
   instruments: Asset[]
+  isLoading: boolean
 }
 
-export function SubHeader({ selectedAsset, onAssetChange, instruments }: SubHeaderProps) {
+export function SubHeader({ selectedAsset, onAssetChange, instruments, isLoading }: SubHeaderProps) {
   return (
     <div className="w-full border-b border-exchange-border bg-exchange-bg-light">
       <div className="container px-4">
@@ -23,6 +24,7 @@ export function SubHeader({ selectedAsset, onAssetChange, instruments }: SubHead
             />
             <AssetsOverview
               selectedAsset={selectedAsset}
+              isLoading={isLoading}
             />
           </div>
 

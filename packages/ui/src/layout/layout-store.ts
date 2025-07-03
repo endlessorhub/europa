@@ -24,7 +24,7 @@ export interface LayoutTemplate {
   breakpoints: Record<string, LayoutItem[]>;
 }
 
-interface LayoutState {
+export interface LayoutState {
   // Current layout
   layout: LayoutItem[];
   breakpoints: Record<string, LayoutItem[]>;
@@ -50,8 +50,6 @@ interface LayoutState {
   updateLayout: (layout: LayoutItem[], breakpoint?: string) => void;
   updateBreakpoint: (breakpoint: string, layout: LayoutItem[]) => void;
   setActiveTemplate: (templateId: string) => void;
-  saveTemplate: (template: Omit<LayoutTemplate, "id">) => void;
-  deleteTemplate: (templateId: string) => void;
   toggleWidget: (widgetId: string) => void;
   setLayoutSettings: (
     settings: Partial<
@@ -218,7 +216,7 @@ export const useLayoutStore = create<LayoutState>()(
       },
 
       setActiveTemplate: (templateId: string) => {
-        const template = get().templates.find((t) => t.id === templateId);
+        const template = defaultTemplates.find((t) => t.id === templateId);
         if (template) {
           set({
             activeTemplate: templateId,
@@ -226,24 +224,6 @@ export const useLayoutStore = create<LayoutState>()(
             breakpoints: template.breakpoints,
           });
         }
-      },
-
-      saveTemplate: (template: Omit<LayoutTemplate, "id">) => {
-        const id = `custom-${Date.now()}`;
-        const newTemplate: LayoutTemplate = { ...template, id };
-        set((state) => ({
-          templates: [...state.templates, newTemplate],
-        }));
-      },
-
-      deleteTemplate: (templateId: string) => {
-        set((state) => ({
-          templates: state.templates.filter((t) => t.id !== templateId),
-          activeTemplate:
-            state.activeTemplate === templateId
-              ? "professional"
-              : state.activeTemplate,
-        }));
       },
 
       toggleWidget: (widgetId: string) => {
@@ -286,7 +266,6 @@ export const useLayoutStore = create<LayoutState>()(
         layout: state.layout,
         breakpoints: state.breakpoints,
         activeTemplate: state.activeTemplate,
-        templates: state.templates.filter((t) => t.id.startsWith("custom-")), // Only persist custom templates
         visibleWidgets: Array.from(state.visibleWidgets), // Convert Set to Array for persistence
         isDraggable: state.isDraggable,
         isResizable: state.isResizable,
@@ -299,9 +278,9 @@ export const useLayoutStore = create<LayoutState>()(
             state.visibleWidgets as unknown as string[]
           );
         }
-        // Add default templates back
+        // Always use defaultTemplates
         if (state) {
-          state.templates = [...defaultTemplates, ...(state.templates || [])];
+          state.templates = defaultTemplates;
         }
       },
     }

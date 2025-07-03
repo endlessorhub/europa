@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { alphaPointAPI } from '@/lib/alphapoint-api';
 import { InstrumentData, Asset } from '@europa/types';
 import { instrumentsToAssets } from '@/lib/instrument-utils';
+import { ALPHAPOINT_CONFIG } from '@/config/alphapoint-config';
 
 export interface UseInstrumentsReturn {
   instruments: InstrumentData[];
@@ -22,7 +23,7 @@ export default function useAPInstruments(): UseInstrumentsReturn {
       setIsLoading(true);
       setError(null);
 
-      const response = await alphaPointAPI.getInstruments(1); // OMS ID 1 for demo
+      const response = await alphaPointAPI.getInstruments(ALPHAPOINT_CONFIG.OMS_ID);
 
       if (response.success && response.data) {
         setInstruments(response.data);
