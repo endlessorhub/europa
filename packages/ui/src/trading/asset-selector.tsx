@@ -1,11 +1,10 @@
 "use client"
 
 import { useState, useMemo } from "react"
-import { Check, ChevronDown, Search, SortAsc, SortDesc } from "lucide-react"
+import { ChevronDown, SortAsc, SortDesc } from "lucide-react"
 import { Button } from "../atoms/button"
 import {
   Command,
-  CommandEmpty,
   CommandGroup,
   CommandInput,
   CommandItem,
@@ -21,106 +20,8 @@ import {
   DropdownMenuContent,
   DropdownMenuItem, DropdownMenuTrigger
 } from "../atoms/dropdown-menu"
+import { CryptoIcon } from "../icons/CryptoIcon"
 import type { Asset } from "@europa/types"
-
-const assets: Asset[] = [
-  {
-    id: "btc-eur",
-    baseAsset: "BTC",
-    quoteAsset: "EUR",
-    name: "Bitcoin",
-    price: 51243.67,
-    priceChangePercent: 2.34,
-    volume: 1243567.89,
-    high24h: 52100.0,
-    low24h: 50200.0,
-    logo: "/crypto-logos/btc.png",
-  },
-  {
-    id: "eth-eur",
-    baseAsset: "ETH",
-    quoteAsset: "EUR",
-    name: "Ethereum",
-    price: 2543.21,
-    priceChangePercent: 1.56,
-    volume: 987654.32,
-    high24h: 2600.0,
-    low24h: 2500.0,
-    logo: "/crypto-logos/eth.png",
-  },
-  {
-    id: "sol-eur",
-    baseAsset: "SOL",
-    quoteAsset: "EUR",
-    name: "Solana",
-    price: 143.78,
-    priceChangePercent: 3.45,
-    volume: 456789.12,
-    high24h: 150.0,
-    low24h: 140.0,
-    logo: "/crypto-logos/sol.png",
-  },
-  {
-    id: "ada-eur",
-    baseAsset: "ADA",
-    quoteAsset: "EUR",
-    name: "Cardano",
-    price: 0.45,
-    priceChangePercent: -1.23,
-    volume: 345678.9,
-    high24h: 0.47,
-    low24h: 0.44,
-    logo: "/crypto-logos/ada.png",
-  },
-  {
-    id: "dot-eur",
-    baseAsset: "DOT",
-    quoteAsset: "EUR",
-    name: "Polkadot",
-    price: 6.78,
-    priceChangePercent: 0.89,
-    volume: 234567.89,
-    high24h: 6.9,
-    low24h: 6.7,
-    logo: "/crypto-logos/dot.png",
-  },
-  {
-    id: "doge-eur",
-    baseAsset: "DOGE",
-    quoteAsset: "EUR",
-    name: "Dogecoin",
-    price: 0.12,
-    priceChangePercent: 5.67,
-    volume: 876543.21,
-    high24h: 0.13,
-    low24h: 0.11,
-    logo: "/crypto-logos/doge.png",
-  },
-  {
-    id: "link-eur",
-    baseAsset: "LINK",
-    quoteAsset: "EUR",
-    name: "Chainlink",
-    price: 14.56,
-    priceChangePercent: -2.34,
-    volume: 432156.78,
-    high24h: 15.2,
-    low24h: 14.1,
-    logo: "/crypto-logos/link.png",
-  },
-  {
-    id: "uni-eur",
-    baseAsset: "UNI",
-    quoteAsset: "EUR",
-    name: "Uniswap",
-    price: 7.89,
-    priceChangePercent: 0.45,
-    volume: 321456.78,
-    high24h: 8.1,
-    low24h: 7.7,
-    logo: "/crypto-logos/uni.png",
-  },
-]
 
 type SortOption = "name" | "price" | "priceChange" | "volume"
 type SortDirection = "asc" | "desc"
@@ -128,9 +29,14 @@ type SortDirection = "asc" | "desc"
 interface AssetSelectorProps {
   selectedAsset: Asset
   onAssetChange: (asset: Asset) => void
+  instruments: Asset[]
 }
 
-export default function AssetSelector({ selectedAsset, onAssetChange }: AssetSelectorProps) {
+export default function AssetSelector({
+  selectedAsset,
+  onAssetChange,
+  instruments
+}: AssetSelectorProps) {
   const [open, setOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState("")
   const [sortBy, setSortBy] = useState<SortOption>("name")
@@ -149,13 +55,18 @@ export default function AssetSelector({ selectedAsset, onAssetChange }: AssetSel
     }
   }
 
+  const assets = instruments && instruments.length > 0 ? instruments : [selectedAsset]
+
   const sortedAssets = useMemo(() => {
     return [...assets]
       .filter((asset) => {
-        if (!searchQuery) return true
+        if (!searchQuery || searchQuery.length < 3) {
+          return true
+        }
+        const query = searchQuery.toLowerCase().trim()
         return (
-          asset.baseAsset.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          asset.name.toLowerCase().includes(searchQuery.toLowerCase())
+          asset.baseAsset.toLowerCase().includes(query) ||
+          asset.name.toLowerCase().includes(query)
         )
       })
       .sort((a, b) => {
@@ -206,23 +117,18 @@ export default function AssetSelector({ selectedAsset, onAssetChange }: AssetSel
             aria-expanded={open}
             className="font-bold text-lg flex items-center gap-2 px-0 hover:bg-transparent"
           >
-            <img
-              src={selectedAsset.logo || `/crypto-logos/${selectedAsset.baseAsset.toLowerCase()}.svg`}
-              alt={selectedAsset.baseAsset}
-              className="w-6 h-6 rounded-full"
-              onError={(e) => {
-                // Fallback if image fails to load
-                e.currentTarget.src = `/placeholder.svg?height=24&width=24`
-              }}
+            <CryptoIcon
+              symbol={selectedAsset.baseAsset}
+              size={24}
+              className="rounded-full"
             />
             {selectedAsset ? `${selectedAsset.baseAsset}/${selectedAsset.quoteAsset}` : "Select asset"}
             <ChevronDown className="h-4 w-4 opacity-50" />
           </Button>
         </PopoverTrigger>
         <PopoverContent className="w-[350px] p-0 bg-exchange-bg-lighter border-exchange-border">
-          <Command className="bg-transparent">
+          <Command className="bg-transparent" shouldFilter={false}>
             <div className="flex items-center border-b border-exchange-border px-3 py-2">
-              <Search className="h-4 w-4 mr-2 text-exchange-text-secondary" />
               <CommandInput
                 placeholder="Search asset..."
                 className="h-8 border-0 focus:ring-0 bg-transparent"
@@ -272,28 +178,24 @@ export default function AssetSelector({ selectedAsset, onAssetChange }: AssetSel
             </div>
 
             <CommandList>
-              <CommandEmpty>No asset found.</CommandEmpty>
               <CommandGroup>
                 {sortedAssets.map((asset) => (
                   <CommandItem
                     key={asset.id}
-                    value={asset.id}
+                    value={asset.id.toString()}
                     onSelect={() => {
                       onAssetChange(asset)
                       setOpen(false)
                     }}
-                    className="hover:bg-exchange-bg-lightest"
+                    className={`hover:bg-exchange-bg-lightest ${selectedAsset.id === asset.id ? "selected-asset" : ""
+                      }`}
                   >
                     <div className="flex items-center justify-between w-full">
                       <div className="flex items-center">
-                        <img
-                          src={asset.logo || `/crypto-logos/${asset.baseAsset.toLowerCase()}.svg`}
-                          alt={asset.baseAsset}
-                          className="w-5 h-5 rounded-full mr-2"
-                          onError={(e) => {
-                            // Fallback if image fails to load
-                            e.currentTarget.src = `/placeholder.svg?height=20&width=20`
-                          }}
+                        <CryptoIcon
+                          symbol={asset.baseAsset}
+                          size={20}
+                          className="rounded-full mr-2"
                         />
                         <span className="font-medium">{asset.baseAsset}</span>
                         <span className="text-exchange-text-secondary ml-1">/{asset.quoteAsset}</span>
@@ -302,19 +204,22 @@ export default function AssetSelector({ selectedAsset, onAssetChange }: AssetSel
                         <div className="text-right">
                           <div className="text-sm">{formatNumber(asset.price)}</div>
                           <div
-                            className={`text-xs ${
-                              asset.priceChangePercent >= 0 ? "text-exchange-green" : "text-exchange-red"
-                            }`}
+                            className={`text-xs ${asset.priceChangePercent >= 0 ? "text-exchange-green" : "text-exchange-red"
+                              }`}
                           >
                             {asset.priceChangePercent >= 0 ? "+" : ""}
                             {formatNumber(asset.priceChangePercent)}%
+                            {asset.priceChange24h && (
+                              <span className="ml-1 opacity-80">
+                                ({asset.priceChangePercent >= 0 ? "+" : ""}{formatNumber(Math.abs(asset.priceChange24h), 2)})
+                              </span>
+                            )}
                           </div>
                         </div>
                         <div className="text-right">
                           <div className="text-xs text-exchange-text-secondary">Vol</div>
                           <div className="text-xs">{formatVolume(asset.volume)}</div>
                         </div>
-                        {selectedAsset.id === asset.id && <Check className="h-4 w-4 text-exchange-primary" />}
                       </div>
                     </div>
                   </CommandItem>

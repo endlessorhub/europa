@@ -1,5 +1,6 @@
-import TradingInterface from "@/components/trading-interface"
-import { Header } from "@europa/ui/atoms/header"
+// import EnhancedTradingInterface from "@/components/enhanced-trading-interface";
+import { Header } from "@europa/ui/atoms/header";
+import TradingInterface from "@/components/trading-interface";
 
 export default function Home() {
   return (
@@ -9,5 +10,5 @@ export default function Home() {
         <TradingInterface />
       </main>
     </div>
-  )
+  );
 }

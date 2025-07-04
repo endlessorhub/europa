@@ -99,8 +99,8 @@ export default function Orderbook({
             <div>Total</div>
           </div>
 
-          <div className="flex-1 overflow-y-auto scrollbar-thin">
-            <div className="max-h-[120px] overflow-y-auto">
+          <div className="flex-1 overflow-y-auto scrollbar-thin overflow-x-hidden">
+            <div className="max-h-[120px] overflow-y-auto overflow-x-hidden">
               {asks
                 .slice()
                 .reverse()
@@ -109,11 +109,11 @@ export default function Orderbook({
 
             <div className="py-1 text-center font-medium border-y border-exchange-border my-1">
               <span className={asks[0]?.price && bids[0]?.price && asks[0]?.price > bids[0]?.price ? "text-exchange-red" : "text-exchange-green"}>
-                {formatNumber(asks.length > 0 && bids.length > 0 ? ((asks[0]?.price ?? 0) + (bids[0]?.price ?? 0)) / 2 : 0)}
+                avg: {formatNumber(asks.length > 0 && bids.length > 0 ? ((asks[0]?.price ?? 0) + (bids[0]?.price ?? 0)) / 2 : 0)}
               </span>
             </div>
 
-            <div className="max-h-[120px] overflow-y-auto">
+            <div className="max-h-[120px] overflow-y-auto overflow-x-hidden">
               {bids.map((bid: OrderbookEntry, index: number) => renderOrderbookEntry(bid, "bid", index))}
             </div>
           </div>
@@ -126,7 +126,7 @@ export default function Orderbook({
             <div>Total</div>
           </div>
 
-          <div className="max-h-[280px] overflow-y-auto">
+          <div className="max-h-[280px] overflow-y-auto overflow-x-hidden">
             {bids.map((bid: OrderbookEntry, index: number) => renderOrderbookEntry(bid, "bid", index))}
           </div>
         </TabsContent>
@@ -138,7 +138,7 @@ export default function Orderbook({
             <div>Total</div>
           </div>
 
-          <div className="max-h-[280px] overflow-y-auto">
+          <div className="max-h-[280px] overflow-y-auto overflow-x-hidden" >
             {asks.map((ask: OrderbookEntry, index: number) => renderOrderbookEntry(ask, "ask", index))}
           </div>
         </TabsContent>
@@ -146,9 +146,8 @@ export default function Orderbook({
 
       <div className="px-3 py-1 text-xs text-exchange-text-secondary border-t border-exchange-border flex items-center">
         <div
-          className={`w-1.5 h-1.5 rounded-full mr-1.5 ${
-            status === "connected" ? "bg-exchange-green" : status === "connecting" ? "bg-yellow-500" : "bg-exchange-red"
-          }`}
+          className={`w-1.5 h-1.5 rounded-full mr-1.5 ${status === "connected" ? "bg-exchange-green" : status === "connecting" ? "bg-yellow-500" : "bg-exchange-red"
+            }`}
         />
         {status}
       </div>
