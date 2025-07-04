@@ -16,6 +16,7 @@ import type { Asset } from "@europa/types";
 import useAPOrderbookLevel2 from "@/app/hooks/use-ap-orderbook-level2";
 import useAPSubscribeTrades from "@/app/hooks/use-ap-subscribe-trades";
 import useAPTickersLevel1 from "@/app/hooks/use-ap-tickers-level1";
+import useAPWebsocketConnectionStatus from "@/app/hooks/use-ap-connection-status";
 import { ThemeProvider } from "@/components/theme-provider";
 import { DragHandleDots2Icon } from "@radix-ui/react-icons"
 
@@ -39,13 +40,12 @@ export default function TradingInterface() {
   const { trades } = useAPSubscribeTrades(selectedAsset.id);
   const { tickers, isLoading } = useAPTickersLevel1();
   const [alltickers, setAllTickers] = useState<Asset[]>([]);
-  const [wsStatus, setWsStatus] = useState<{ connected: boolean, latency: number }>({ connected: false, latency: 0 });
+  const { connected, latency, status: wsStatus } = useAPWebsocketConnectionStatus();
 
   useEffect(() => {
     if (tickers.length > 0) {
       setSelectedAsset(tickers[0]!);
       setAllTickers(tickers);
-      setWsStatus({ connected: true, latency: 50 });
     }
   }, [tickers]);
 
@@ -180,28 +180,32 @@ export default function TradingInterface() {
   };
 
   return (
-    <div suppressHydrationWarning>
+    <div className="min-h-screen flex flex-col" suppressHydrationWarning>
       <ThemeProvider
         attribute="class"
         defaultTheme="dark"
         enableSystem={false}
         disableTransitionOnChange
       >
-        <div className="flex flex-col">
+        <div className="flex-1 flex flex-col min-h-0">
           <SubHeader
             selectedAsset={selectedAsset}
             onAssetChange={setSelectedAsset}
             instruments={alltickers}
             isLoading={isLoading}
           />
-          <div className="container px-4 py-3">
+          <div className="container px-4 py-3 flex-1 min-h-0">
             <LayoutControls />
             <div className="flex-1 overflow-hidden">
               <DragDropLayout children={widgets} className="h-full" />
             </div>
           </div>
         </div>
-        <Footer wsStatus={wsStatus} tickers={alltickers} />
+        <Footer 
+          wsStatus={{ connected, latency: latency || 0 }} 
+          tickers={alltickers} 
+          setSelectedAsset={setSelectedAsset} 
+        />
       </ThemeProvider>
     </div>
   );

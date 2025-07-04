@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { alphaPointAPI } from "@/lib/alphapoint-api";
 
 export interface ConnectionStatus {
@@ -16,6 +16,39 @@ export default function useAPWebsocketConnectionStatus() {
 		status: "disconnected",
 		error: null,
 	});
+	const latencyIntervalRef = useRef<NodeJS.Timeout | null>(null);
+
+	const measureLatency = useCallback(async () => {
+		if (!alphaPointAPI.getConnectionStatus()) return;
+
+		try {
+			const startTime = Date.now();
+			// Use a simple API call to measure latency
+			await alphaPointAPI.getInstruments(1); // Assuming OMS ID 1 exists
+			const endTime = Date.now();
+			const latency = endTime - startTime;
+			
+			setStatus((prev) => ({ ...prev, latency }));
+		} catch (error) {
+			// If latency measurement fails, connection might be unstable
+			setStatus((prev) => ({ ...prev, latency: undefined }));
+		}
+	}, []);
+
+	const startLatencyMeasurement = useCallback(() => {
+		// Measure latency immediately
+		measureLatency();
+		
+		// Then measure every 5 seconds
+		latencyIntervalRef.current = setInterval(measureLatency, 5000);
+	}, [measureLatency]);
+
+	const stopLatencyMeasurement = useCallback(() => {
+		if (latencyIntervalRef.current) {
+			clearInterval(latencyIntervalRef.current);
+			latencyIntervalRef.current = null;
+		}
+	}, []);
 
 	const connect = useCallback(async () => {
 		try {
@@ -47,12 +80,15 @@ export default function useAPWebsocketConnectionStatus() {
 		// Event handlers
 		const handleConnecting = () => {
 			setStatus((prev) => ({ ...prev, connected: false, status: "connecting" }));
+			stopLatencyMeasurement();
 		};
 		const handleConnected = () => {
 			setStatus((prev) => ({ ...prev, connected: true, status: "connected", error: null }));
+			startLatencyMeasurement();
 		};
 		const handleDisconnected = () => {
-			setStatus((prev) => ({ ...prev, connected: false, status: "disconnected" }));
+			setStatus((prev) => ({ ...prev, connected: false, status: "disconnected", latency: undefined }));
+			stopLatencyMeasurement();
 		};
 		const handleRetrying = (data: { attempt: number; delay: number }) => {
 			setStatus((prev) => ({
@@ -62,9 +98,11 @@ export default function useAPWebsocketConnectionStatus() {
 				retryAttempt: data.attempt,
 				retryDelay: data.delay,
 			}));
+			stopLatencyMeasurement();
 		};
 		const handleFailed = (error: any) => {
-			setStatus((prev) => ({ ...prev, connected: false, status: "failed", error: error?.message || null }));
+			setStatus((prev) => ({ ...prev, connected: false, status: "failed", error: error?.message || null, latency: undefined }));
+			stopLatencyMeasurement();
 		};
 
 		alphaPointAPI.on("connecting", handleConnecting);
@@ -84,9 +122,10 @@ export default function useAPWebsocketConnectionStatus() {
 			alphaPointAPI.off("disconnected", handleDisconnected);
 			alphaPointAPI.off("retrying", handleRetrying);
 			alphaPointAPI.off("failed", handleFailed);
+			stopLatencyMeasurement();
 			disconnect();
 		};
-	}, [connect, disconnect]);
+	}, [connect, disconnect, startLatencyMeasurement, stopLatencyMeasurement]);
 
 	return {
 		...status,

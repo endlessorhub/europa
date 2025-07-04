@@ -115,6 +115,7 @@
   --color-exchange-text-primary: #eaecef;
   --color-exchange-text-secondary: #848e9c;
   --color-exchange-text-tertiary: #474d57;
+  --color-exchange-hover: #1e2329;
 
   --radius-lg: var(--radius);
   --radius-md: calc(var(--radius) - 2px);

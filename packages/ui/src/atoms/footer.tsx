@@ -6,12 +6,28 @@ import { formatTickerTitle } from "../libs/utils"
 export interface FooterProps {
 	wsStatus: {
 		connected: boolean;
+		latency: number;
 	};
 	tickers: Asset[];
+	setSelectedAsset: (asset: Asset) => void;
 	className?: string;
 }
 
-export const Footer: React.FC<FooterProps> = ({ wsStatus, tickers, className }) => {
+export const Footer: React.FC<FooterProps> = ({ wsStatus, tickers, setSelectedAsset, className }) => {
+	// Determine status color based on connection and latency
+	const getStatusColor = () => {
+		if (!wsStatus.connected) return "bg-red-500";
+		if (wsStatus.latency > 50) return "bg-yellow-500";
+		return "bg-green-500";
+	};
+
+	// Determine status text
+	const getStatusText = () => {
+		if (!wsStatus.connected) return "Disconnected";
+		if (wsStatus.latency > 50) return "Connected";
+		return "Connected";
+	};
+
 	return (
 		<footer
 			className={cn(
@@ -20,16 +36,21 @@ export const Footer: React.FC<FooterProps> = ({ wsStatus, tickers, className }) 
 			)}
 		>
 			{/* WebSocket Status */}
-			<div className="flex items-center gap-2 min-w-[120px]">
+			<div className="flex items-center gap-2 min-w-[140px]">
 				<span
 					className={cn(
 						"h-2 w-2 rounded-full",
-						wsStatus.connected ? "bg-green-500" : "bg-red-500"
+						getStatusColor()
 					)}
 				/>
 				<span className="text-xs font-medium">
-					{wsStatus.connected ? "Connected" : "Disconnected"}
+					{getStatusText()}
 				</span>
+				{wsStatus.connected && (
+					<span className="text-xs text-exchange-text-secondary">
+						{wsStatus.latency}ms
+					</span>
+				)}
 			</div>
 
 			{/* Price Ticker (scrolling) */}
@@ -38,7 +59,11 @@ export const Footer: React.FC<FooterProps> = ({ wsStatus, tickers, className }) 
 					{tickers.map((ticker) => {
 						const isUp = ticker.priceChangePercent >= 0;
 						return (
-							<div key={ticker.id} className="flex items-center gap-1 min-w-max">
+							<div
+								key={ticker.id}
+								className="flex items-center gap-1 min-w-max cursor-pointer hover:bg-exchange-hover px-2 py-1 rounded transition-colors"
+								onClick={() => setSelectedAsset(ticker)}
+							>
 								<span className="font-mono text-xs text-exchange-text-primary">{formatTickerTitle(ticker)}</span>
 								<span className="font-mono text-xs text-white">{ticker.price}</span>
 								<span
