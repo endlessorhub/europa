@@ -17,7 +17,7 @@ import useAPOrderbookLevel2 from "@/app/hooks/use-ap-orderbook-level2";
 import useAPSubscribeTrades from "@/app/hooks/use-ap-subscribe-trades";
 import useAPTickersLevel1 from "@/app/hooks/use-ap-tickers-level1";
 import useAPWebsocketConnectionStatus from "@/app/hooks/use-ap-connection-status";
-import useAPSubscribeLevel1 from "@/app/hooks/use-ap-subscribe-level1";
+import useAPTickerLevel1 from "@/app/hooks/use-ap-ticker-level1";
 import { ThemeProvider } from "@/components/theme-provider";
 import { DragHandleDots2Icon } from "@radix-ui/react-icons"
 
@@ -41,7 +41,7 @@ export default function TradingInterface() {
   const { trades } = useAPSubscribeTrades(selectedAsset.id);
   const { tickers, isLoading } = useAPTickersLevel1();
   const { connected, latency } = useAPWebsocketConnectionStatus();
-  const assetLevel1 = useAPSubscribeLevel1(selectedAsset);
+  const assetLevel1 = useAPTickerLevel1(selectedAsset);
 
   useEffect(() => {
     // Set the first ticker as the selected asset if no asset is selected
@@ -190,7 +190,7 @@ export default function TradingInterface() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col" suppressHydrationWarning>
+    <div className="min-h-screen flex flex-col pb-10" suppressHydrationWarning>
       <ThemeProvider
         attribute="class"
         defaultTheme="dark"

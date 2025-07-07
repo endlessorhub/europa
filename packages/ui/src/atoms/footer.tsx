@@ -31,7 +31,7 @@ export const Footer: React.FC<FooterProps> = ({ wsStatus, tickers, setSelectedAs
 	return (
 		<footer
 			className={cn(
-				"w-full border-t border-exchange-border bg-exchange-bg text-exchange-text-secondary h-10 flex items-center px-4 overflow-hidden",
+				"fixed bottom-0 left-0 right-0 w-full border-t border-exchange-border bg-exchange-bg text-exchange-text-secondary h-10 flex items-center px-4 overflow-hidden z-50",
 				className
 			)}
 		>

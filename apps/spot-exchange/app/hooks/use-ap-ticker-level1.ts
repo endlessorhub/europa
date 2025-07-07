@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState, useCallback } from "react";
-import type { Asset } from "@europa/types";
+import type { Asset, TickerData } from "@europa/types";
 import { alphaPointAPI } from "@/lib/alphapoint-api";
 import { ALPHAPOINT_CONFIG } from "@/config/alphapoint-config";
 import useIsClient from "./use-isclient";
 import { transformLevel1ToAsset, parseLevel1Data } from "@/lib/instrument-utils";
 
-// TEST Hook for Level1 ticker data with real-time updates
-export default function useAPSubscribeLevel1(selectedAsset: Asset) {
+// Hook for Level1 ticker data with real-time updates
+export default function useAPTickerLevel1(selectedAsset: Asset) {
   const isClient = useIsClient();
   const { OMS_ID } = ALPHAPOINT_CONFIG;
   const [assetLevel1, setAssetLevel1] = useState<Asset | null>(null);
@@ -29,7 +29,7 @@ export default function useAPSubscribeLevel1(selectedAsset: Asset) {
         (data) => {
           if (!cancelled) {
             // Parse the Level1 data from the WebSocket message
-            const level1Data = parseLevel1Data(data);
+            const level1Data: TickerData | null = parseLevel1Data(data);
             if (level1Data) {
               setAssetLevel1(transformLevel1ToAsset(selectedAsset, level1Data));
             } else {

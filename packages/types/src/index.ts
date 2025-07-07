@@ -136,3 +136,11 @@ export interface ApiResponse<T> {
   data?: T;
   error?: string;
 }
+
+// AlphaPoint WebSocket message structure
+export interface AlphaPointWebSocketMessage {
+  m: number;        // Message type/ID
+  i: number;        // Message sequence/ID
+  n: string;        // Event name (e.g., 'Level1UpdateEvent')
+  o: string;        // JSON payload as string
+}

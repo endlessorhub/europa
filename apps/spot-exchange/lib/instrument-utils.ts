@@ -1,4 +1,4 @@
-import { InstrumentData, Asset, TickerData } from '@europa/types';
+import { InstrumentData, Asset, TickerData, AlphaPointWebSocketMessage } from '@europa/types';
 
 /**
  * Convert AlphaPoint InstrumentData to Asset format for UI
@@ -73,7 +73,7 @@ export function transformLevel1ToAsset(ticker: Asset, level1Data: TickerData): A
  *   o: '{ "OMSId":1, "InstrumentId":1, "BestBid":109243.33, "LastTradedPx":109500.00, "Rolling24HrPxChangePercent":1.0911799214029086741692981900 }'
  * }
  */
-export function parseLevel1Data(wsMessage: any): TickerData | null {
+export function parseLevel1Data(wsMessage: AlphaPointWebSocketMessage): TickerData | null {
   try {
     if (!wsMessage || !wsMessage.o) {
       console.warn('Invalid WebSocket message format:', wsMessage);
@@ -82,7 +82,7 @@ export function parseLevel1Data(wsMessage: any): TickerData | null {
 
     // Parse the JSON string in the 'o' field
     const level1Data = JSON.parse(wsMessage.o);
-    
+
     // Validate that we have the expected TickerData structure
     if (typeof level1Data !== 'object' || level1Data === null) {
       console.warn('Invalid Level1 data format:', level1Data);
