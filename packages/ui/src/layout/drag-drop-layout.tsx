@@ -61,23 +61,12 @@ export function DragDropLayout({
   // Render all children, but we'll hide them with CSS instead of filtering
   const allChildren = useMemo(() => {
     const allEntries = Object.entries(children);
-    
+
     // Debug: Check for mismatches
     const visibleWidgetIds = Array.from(visibleWidgets);
     const layoutWidgetIds = fullLayout.map((item: any) => item.i);
     const childrenKeys = Object.keys(children);
-    
-    console.log('Debug Layout State:', {
-      visibleWidgets: visibleWidgetIds,
-      layoutWidgets: layoutWidgetIds,
-      childrenKeys,
-      currentBreakpoint,
-      activeTemplate: useLayoutStore.getState().activeTemplate,
-      hasDepthChart: visibleWidgetIds.includes('depth-chart'),
-      hasLatestNews: visibleWidgetIds.includes('latest-news'),
-      totalCount: allEntries.length
-    });
-    
+
     return allEntries;
   }, [children, visibleWidgets, fullLayout, currentBreakpoint]);
 
@@ -105,16 +94,16 @@ export function DragDropLayout({
         >
           {allChildren.map(([key, child]: [string, React.ReactNode]) => {
             const layoutItem = fullLayout.find((item: any) => item.i === key);
-            
+
             // Skip rendering if layout item is not found
             if (!layoutItem) {
               console.warn(`Layout item not found for widget: ${key}`);
               return null;
             }
-            
+
             // Check if widget should be visible
             const isVisible = visibleWidgets.has(key);
-            
+
             return (
               <div
                 key={key}
