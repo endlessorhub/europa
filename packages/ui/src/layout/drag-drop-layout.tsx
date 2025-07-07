@@ -32,18 +32,14 @@ export function DragDropLayout({
     updateBreakpoint,
   } = useLayoutStore();
 
-  // Filter layouts to only include visible widgets
-  const visibleLayout = useMemo(() => {
-    return layout.filter((item) => visibleWidgets.has(item.i));
-  }, [layout, visibleWidgets]);
+  // Use all layout items, but hide non-visible ones with CSS
+  const fullLayout = useMemo(() => {
+    return layout;
+  }, [layout]);
 
-  const visibleBreakpoints = useMemo(() => {
-    const filtered: Record<string, typeof layout> = {};
-    Object.entries(breakpoints).forEach(([bp, layoutItems]) => {
-      filtered[bp] = layoutItems.filter((item) => visibleWidgets.has(item.i));
-    });
-    return filtered;
-  }, [breakpoints, visibleWidgets]);
+  const fullBreakpoints = useMemo(() => {
+    return breakpoints;
+  }, [breakpoints]);
 
   // Handle layout changes
   const handleLayoutChange = useCallback(
@@ -56,29 +52,46 @@ export function DragDropLayout({
   // Handle breakpoint changes
   const handleBreakpointChange = useCallback(
     (newBreakpoint: string, newCols: number) => {
-      const newLayout = visibleBreakpoints[newBreakpoint] || visibleLayout;
+      const newLayout = fullBreakpoints[newBreakpoint] || fullLayout;
       updateBreakpoint(newBreakpoint, newLayout);
     },
-    [updateBreakpoint, visibleBreakpoints, visibleLayout]
+    [updateBreakpoint, fullBreakpoints, fullLayout]
   );
 
-  // Render visible children
-  const visibleChildren = useMemo(() => {
-    return Object.entries(children).filter(([key]) => visibleWidgets.has(key));
-  }, [children, visibleWidgets]);
+  // Render all children, but we'll hide them with CSS instead of filtering
+  const allChildren = useMemo(() => {
+    const allEntries = Object.entries(children);
+    
+    // Debug: Check for mismatches
+    const visibleWidgetIds = Array.from(visibleWidgets);
+    const layoutWidgetIds = fullLayout.map((item: any) => item.i);
+    const childrenKeys = Object.keys(children);
+    
+    console.log('Debug Layout State:', {
+      visibleWidgets: visibleWidgetIds,
+      layoutWidgets: layoutWidgetIds,
+      childrenKeys,
+      currentBreakpoint,
+      activeTemplate: useLayoutStore.getState().activeTemplate,
+      hasDepthChart: visibleWidgetIds.includes('depth-chart'),
+      hasLatestNews: visibleWidgetIds.includes('latest-news'),
+      totalCount: allEntries.length
+    });
+    
+    return allEntries;
+  }, [children, visibleWidgets, fullLayout, currentBreakpoint]);
 
   return (
     <ClientOnly fallback={<div className="min-h-screen bg-exchange-bg" />}>
       <div className={`w-full ${className}`}>
         <ResponsiveGridLayout
           className="layout"
-          layouts={visibleBreakpoints}
+          layouts={fullBreakpoints}
           onLayoutChange={handleLayoutChange}
           onBreakpointChange={handleBreakpointChange}
-          breakpoints={{ lg: 1200, md: 996, sm: 768, xs: 480 }}
+          breakpoints={{ lg: 1200, md: 996, sm: 768, xs: 480, xxs: 0 }}
           cols={cols}
           rowHeight={rowHeight}
-          width={1200}
           isDraggable={isDraggable}
           isResizable={isResizable}
           compactType={isCompactVertical ? "vertical" : null}
@@ -90,19 +103,35 @@ export function DragDropLayout({
           resizeHandles={["se"]}
           draggableHandle=".widget-header"
         >
-          {visibleChildren.map(([key, child]) => (
-            <div
-              key={key}
-              className="exchange-card overflow-hidden"
-              data-grid={{
-                ...visibleLayout.find((item) => item.i === key),
-                isDraggable: isDraggable,
-                isResizable: isResizable,
-              }}
-            >
-              {child}
-            </div>
-          ))}
+          {allChildren.map(([key, child]: [string, React.ReactNode]) => {
+            const layoutItem = fullLayout.find((item: any) => item.i === key);
+            
+            // Skip rendering if layout item is not found
+            if (!layoutItem) {
+              console.warn(`Layout item not found for widget: ${key}`);
+              return null;
+            }
+            
+            // Check if widget should be visible
+            const isVisible = visibleWidgets.has(key);
+            
+            return (
+              <div
+                key={key}
+                className="exchange-card overflow-hidden"
+                style={{
+                  display: isVisible ? 'block' : 'none'
+                }}
+                data-grid={{
+                  ...layoutItem,
+                  isDraggable: isDraggable,
+                  isResizable: isResizable,
+                }}
+              >
+                {child}
+              </div>
+            );
+          })}
         </ResponsiveGridLayout>
       </div>
     </ClientOnly>

@@ -10,7 +10,7 @@ import OrderManager from "@europa/ui/trading/order-manager";
 import LatestNews from "@europa/ui/trading/latest-news";
 import { SubHeader } from "@europa/ui/atoms/sub-header";
 import { Footer } from "@europa/ui/atoms/footer";
-import { DragDropLayout, LayoutControls } from "@europa/ui/layout/drag-drop-layout";
+import { DragDropLayout } from "@europa/ui/layout/drag-drop-layout";
 import { ClientOnly } from "@europa/ui/client-only";
 import type { Asset } from "@europa/types";
 import useAPOrderbookLevel2 from "@/app/hooks/use-ap-orderbook-level2";
@@ -205,7 +205,6 @@ export default function TradingInterface() {
             isLoading={isLoading}
           />
           <div className="container px-4 py-3 flex-1 min-h-0">
-            <LayoutControls />
             <div className="flex-1 overflow-hidden">
               <DragDropLayout children={widgets} className="h-full" />
             </div>
