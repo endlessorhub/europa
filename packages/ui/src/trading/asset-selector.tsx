@@ -166,12 +166,6 @@ export default function AssetSelector({
                     >
                       24h Change
                     </DropdownMenuItem>
-                    <DropdownMenuItem
-                      onClick={() => handleSortChange("volume")}
-                      className={sortBy === "volume" ? "text-exchange-primary" : ""}
-                    >
-                      24h Volume
-                    </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
               </div>
@@ -202,7 +196,11 @@ export default function AssetSelector({
                       </div>
                       <div className="flex items-center space-x-4">
                         <div className="text-right">
+                          <div className="text-xs text-exchange-text-secondary">Price</div>
                           <div className="text-sm">{formatNumber(asset.price)}</div>
+                        </div>
+                        <div className="text-right">
+                          <div className="text-xs text-exchange-text-secondary">24h Change</div>
                           <div
                             className={`text-xs ${asset.priceChangePercent >= 0 ? "text-exchange-green" : "text-exchange-red"
                               }`}
@@ -215,10 +213,6 @@ export default function AssetSelector({
                               </span>
                             )}
                           </div>
-                        </div>
-                        <div className="text-right">
-                          <div className="text-xs text-exchange-text-secondary">Vol</div>
-                          <div className="text-xs">{formatVolume(asset.volume)}</div>
                         </div>
                       </div>
                     </div>
