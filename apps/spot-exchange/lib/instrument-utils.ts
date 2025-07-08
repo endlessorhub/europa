@@ -1,4 +1,4 @@
-import { InstrumentData, Asset, TickerData, AlphaPointWebSocketMessage } from '@europa/types';
+import { InstrumentData, Asset, TickerData, AlphaPointWebSocketMessage, Level2DataEntry } from '@europa/types';
 
 /**
  * Convert AlphaPoint InstrumentData to Asset format for UI
@@ -98,6 +98,65 @@ export function parseLevel1Data(wsMessage: AlphaPointWebSocketMessage): TickerDa
     return level1Data as TickerData;
   } catch (error) {
     console.error('Error parsing Level1 data:', error, wsMessage);
+    return null;
+  }
+}
+
+/**
+ * Parse Level2 data from WebSocket message
+ * The WebSocket message contains the actual data in the 'o' field as a JSON string
+ * 
+ * Level2 data structure:
+ * [
+ *   [
+ *     0, // MDUpdateId
+ *     1, // Number of Accounts
+ *     123, // ActionDateTime in Posix format X 1000
+ *     0, // ActionType 0 (New), 1 (Update), 2(Delete)
+ *     0.0, // LastTradePrice
+ *     0, // Number of Orders
+ *     0.0, //Price
+ *     0, // ProductPairCode
+ *     0.0, // Quantity
+ *     0, // Side
+ *   ],
+ * ];
+ */
+export function parseLevel2Data(wsMessage: AlphaPointWebSocketMessage): Level2DataEntry[] | null {
+  try {
+    if (!wsMessage || !wsMessage.o) {
+      console.warn('Invalid Level2 WebSocket message format:', wsMessage);
+      return null;
+    }
+
+    // Parse the JSON string in the 'o' field
+    const level2Data = JSON.parse(wsMessage.o);
+    // Validate that we have an array of Level2 updates
+    if (!Array.isArray(level2Data)) {
+      console.warn('Invalid Level2 data format - expected array:', level2Data);
+      return null;
+    }
+
+    const level2DataEntries: Level2DataEntry[] = [];
+    level2Data.forEach((entry: any) => {
+      const level2DataEntry: Level2DataEntry = {
+        MDUpdateId: entry[0],
+        NumberOfAccounts: entry[1],
+        ActionDateTime: entry[2] * 1000,
+        ActionType: entry[3],
+        LastTradePrice: entry[4],
+        NumberOfOrders: entry[5],
+        Price: entry[6],
+        ProductPairCode: entry[7],
+        Quantity: entry[8],
+        Side: entry[9],
+      };
+      level2DataEntries.push(level2DataEntry);
+    });
+
+    return level2DataEntries as Level2DataEntry[];
+  } catch (error) {
+    console.error('Error parsing Level2 data:', error, wsMessage);
     return null;
   }
 }

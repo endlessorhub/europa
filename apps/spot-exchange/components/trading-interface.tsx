@@ -12,7 +12,7 @@ import { SubHeader } from "@europa/ui/atoms/sub-header";
 import { Footer } from "@europa/ui/atoms/footer";
 import { DragDropLayout } from "@europa/ui/layout/drag-drop-layout";
 import { ClientOnly } from "@europa/ui/client-only";
-import type { Asset } from "@europa/types";
+import type { Asset, OrderbookEntry } from "@europa/types";
 import useAPOrderbookLevel2 from "@/app/hooks/use-ap-orderbook-level2";
 import useAPSubscribeTrades from "@/app/hooks/use-ap-subscribe-trades";
 import useAPTickersLevel1 from "@/app/hooks/use-ap-tickers-level1";
@@ -37,11 +37,13 @@ const defaultAsset: Asset = {
 
 export default function TradingInterface() {
   const [selectedAsset, setSelectedAsset] = useState<Asset>(defaultAsset);
-  const { asks, bids, status } = useAPOrderbookLevel2(selectedAsset.id);
+  const { asks, bids } = useAPOrderbookLevel2(selectedAsset.id);
   const { trades } = useAPSubscribeTrades(selectedAsset.id);
   const { tickers, isLoading } = useAPTickersLevel1();
   const { connected, latency } = useAPWebsocketConnectionStatus();
   const assetLevel1 = useAPTickerLevel1(selectedAsset);
+  const [orderAsks, setOrderAsks] = useState<OrderbookEntry[]>([]);
+  const [orderBids, setOrderBids] = useState<OrderbookEntry[]>([]);
 
   useEffect(() => {
     // Set the first ticker as the selected asset if no asset is selected
@@ -58,6 +60,14 @@ export default function TradingInterface() {
     }
   }, [assetLevel1]);
 
+  useEffect(() => {
+    if (asks && asks.length > 0) {
+      setOrderAsks(asks);
+    }
+    if (bids && bids.length > 0) {
+      setOrderBids(bids);
+    }
+  }, [asks, bids]);
 
   // Define all widgets that can be arranged in the layout
   const widgets = {
@@ -91,7 +101,7 @@ export default function TradingInterface() {
               </div>
             }
           >
-            <Orderbook asks={asks} bids={bids} status={status} />
+            <Orderbook asks={orderAsks} bids={orderBids} />
           </ClientOnly>
         </div>
       </div>

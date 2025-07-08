@@ -144,3 +144,16 @@ export interface AlphaPointWebSocketMessage {
   n: string;        // Event name (e.g., 'Level1UpdateEvent')
   o: string;        // JSON payload as string
 }
+
+export interface Level2DataEntry {
+  MDUpdateId: number;
+  NumberOfAccounts: number;
+  ActionDateTime: number;
+  ActionType: number;
+  LastTradePrice: number;
+  NumberOfOrders: number;
+  Price: number;
+  ProductPairCode: number;
+  Quantity: number;
+  Side: number;
+}

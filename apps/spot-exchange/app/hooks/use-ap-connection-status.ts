@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { alphaPointAPI } from "@/lib/alphapoint-api";
+import { ALPHAPOINT_CONFIG } from "@/config/alphapoint-config";
 
 export interface ConnectionStatus {
   connected: boolean;
@@ -24,7 +25,7 @@ export default function useAPWebsocketConnectionStatus() {
     try {
       const startTime = Date.now();
       // Use a simple API call to measure latency
-      await alphaPointAPI.getInstruments(1); // Assuming OMS ID 1 exists
+      await alphaPointAPI.getInstruments(ALPHAPOINT_CONFIG.OMS_ID);
       const endTime = Date.now();
       const latency = endTime - startTime;
 
