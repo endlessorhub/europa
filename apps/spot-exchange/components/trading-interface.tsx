@@ -10,17 +10,19 @@ import OrderManager from "@europa/ui/trading/order-manager";
 import LatestNews from "@europa/ui/trading/latest-news";
 import { SubHeader } from "@europa/ui/atoms/sub-header";
 import { Footer } from "@europa/ui/atoms/footer";
-import { DragDropLayout, LayoutControls } from "@europa/ui/layout/drag-drop-layout";
+import { DragDropLayout } from "@europa/ui/layout/drag-drop-layout";
 import { ClientOnly } from "@europa/ui/client-only";
 import type { Asset } from "@europa/types";
 import useAPOrderbookLevel2 from "@/app/hooks/use-ap-orderbook-level2";
 import useAPSubscribeTrades from "@/app/hooks/use-ap-subscribe-trades";
 import useAPTickersLevel1 from "@/app/hooks/use-ap-tickers-level1";
+import useAPWebsocketConnectionStatus from "@/app/hooks/use-ap-connection-status";
+import useAPTickerLevel1 from "@/app/hooks/use-ap-ticker-level1";
 import { ThemeProvider } from "@/components/theme-provider";
 import { DragHandleDots2Icon } from "@radix-ui/react-icons"
 
 const defaultAsset: Asset = {
-  id: 1,
+  id: 0,
   baseAsset: "BTC",
   quoteAsset: "USD",
   name: "Bitcoin",
@@ -38,16 +40,24 @@ export default function TradingInterface() {
   const { asks, bids, status } = useAPOrderbookLevel2(selectedAsset.id);
   const { trades } = useAPSubscribeTrades(selectedAsset.id);
   const { tickers, isLoading } = useAPTickersLevel1();
-  const [alltickers, setAllTickers] = useState<Asset[]>([]);
-  const [wsStatus, setWsStatus] = useState<{ connected: boolean, latency: number }>({ connected: false, latency: 0 });
+  const { connected, latency } = useAPWebsocketConnectionStatus();
+  const assetLevel1 = useAPTickerLevel1(selectedAsset);
 
   useEffect(() => {
-    if (tickers.length > 0) {
+    // Set the first ticker as the selected asset if no asset is selected
+    // initially selectedAsset is set to defaultAsset
+    if (tickers.length > 0 && selectedAsset.id === 0) {
       setSelectedAsset(tickers[0]!);
-      setAllTickers(tickers);
-      setWsStatus({ connected: true, latency: 50 });
     }
   }, [tickers]);
+
+  // Update the selected asset with the assetLevel1 data
+  useEffect(() => {
+    if (assetLevel1) {
+      setSelectedAsset(assetLevel1);
+    }
+  }, [assetLevel1]);
+
 
   // Define all widgets that can be arranged in the layout
   const widgets = {
@@ -180,28 +190,31 @@ export default function TradingInterface() {
   };
 
   return (
-    <div suppressHydrationWarning>
+    <div className="min-h-screen flex flex-col pb-10" suppressHydrationWarning>
       <ThemeProvider
         attribute="class"
         defaultTheme="dark"
         enableSystem={false}
         disableTransitionOnChange
       >
-        <div className="flex flex-col">
+        <div className="flex-1 flex flex-col min-h-0">
           <SubHeader
             selectedAsset={selectedAsset}
             onAssetChange={setSelectedAsset}
-            instruments={alltickers}
+            instruments={tickers}
             isLoading={isLoading}
           />
-          <div className="container px-4 py-3">
-            <LayoutControls />
+          <div className="container px-4 py-3 flex-1 min-h-0">
             <div className="flex-1 overflow-hidden">
               <DragDropLayout children={widgets} className="h-full" />
             </div>
           </div>
         </div>
-        <Footer wsStatus={wsStatus} tickers={alltickers} />
+        <Footer
+          wsStatus={{ connected, latency: latency || 0 }}
+          tickers={tickers}
+          setSelectedAsset={setSelectedAsset}
+        />
       </ThemeProvider>
     </div>
   );

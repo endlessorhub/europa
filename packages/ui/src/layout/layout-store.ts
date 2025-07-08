@@ -1,5 +1,14 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { ALL_WIDGETS } from "./layout-constants";
+import {
+  getDefaultLayoutState,
+  getTemplateById,
+  toggleWidgetVisibility,
+  updateLayoutForBreakpoint,
+  serializeStateForPersistence,
+  deserializeStateFromPersistence
+} from "./layout-utils";
 
 export interface LayoutItem {
   i: string;
@@ -65,143 +74,27 @@ export interface LayoutState {
     >
   ) => void;
   resetToDefault: () => void;
+  migrateToFullLayout: () => void;
 }
-
-const professionalLgLayout: LayoutItem[] = [
-  { w: 8, h: 6, x: 0, y: 0, i: "chart", static: false, isDraggable: true, isResizable: true },
-  { w: 4, h: 6, x: 4, y: 6, i: "orderbook", static: false, isDraggable: true, isResizable: true },
-  { w: 4, h: 6, x: 8, y: 6, i: "recent-trades", static: false, isDraggable: true, isResizable: true },
-  { w: 4, h: 6, x: 0, y: 6, i: "order-placement", static: false, isDraggable: true, isResizable: true },
-  { w: 8, h: 6, x: 0, y: 12, i: "order-manager", static: false, isDraggable: true, isResizable: true },
-  { w: 4, h: 6, x: 8, y: 0, i: "depth-chart", minW: 3, minH: 5, static: false, isDraggable: true, isResizable: true },
-  { w: 4, h: 6, x: 8, y: 12, i: "latest-news", static: false, isDraggable: true, isResizable: true },
-];
-
-// Adapted layouts for other breakpoints and templates
-const professionalMdLayout: LayoutItem[] = [
-  { w: 7, h: 5, x: 0, y: 0, i: "chart", static: false, isDraggable: true, isResizable: true },
-  { w: 3, h: 4, x: 7, y: 0, i: "orderbook", static: false, isDraggable: true, isResizable: true },
-  { w: 3, h: 4, x: 7, y: 4, i: "recent-trades", static: false, isDraggable: true, isResizable: true },
-  { w: 3, h: 4, x: 0, y: 5, i: "order-placement", static: false, isDraggable: true, isResizable: true },
-  { w: 7, h: 4, x: 3, y: 5, i: "order-manager", static: false, isDraggable: true, isResizable: true },
-  { w: 3, h: 4, x: 7, y: 8, i: "depth-chart", minW: 3, minH: 5, static: false, isDraggable: true, isResizable: true },
-  { w: 3, h: 4, x: 0, y: 9, i: "latest-news", static: false, isDraggable: true, isResizable: true },
-];
-const professionalSmLayout: LayoutItem[] = [
-  { w: 6, h: 4, x: 0, y: 0, i: "chart", static: false, isDraggable: true, isResizable: true },
-  { w: 3, h: 3, x: 6, y: 0, i: "orderbook", static: false, isDraggable: true, isResizable: true },
-  { w: 3, h: 3, x: 6, y: 3, i: "recent-trades", static: false, isDraggable: true, isResizable: true },
-  { w: 3, h: 3, x: 0, y: 4, i: "order-placement", static: false, isDraggable: true, isResizable: true },
-  { w: 6, h: 3, x: 3, y: 4, i: "order-manager", static: false, isDraggable: true, isResizable: true },
-  { w: 3, h: 3, x: 6, y: 6, i: "depth-chart", minW: 3, minH: 5, static: false, isDraggable: true, isResizable: true },
-  { w: 3, h: 3, x: 0, y: 7, i: "latest-news", static: false, isDraggable: true, isResizable: true },
-];
-const professionalXsLayout: LayoutItem[] = [
-  { w: 4, h: 3, x: 0, y: 0, i: "chart", static: false, isDraggable: true, isResizable: true },
-  { w: 2, h: 2, x: 4, y: 0, i: "orderbook", static: false, isDraggable: true, isResizable: true },
-  { w: 2, h: 2, x: 4, y: 2, i: "recent-trades", static: false, isDraggable: true, isResizable: true },
-  { w: 2, h: 2, x: 0, y: 3, i: "order-placement", static: false, isDraggable: true, isResizable: true },
-  { w: 4, h: 2, x: 2, y: 3, i: "order-manager", static: false, isDraggable: true, isResizable: true },
-  { w: 2, h: 2, x: 4, y: 4, i: "depth-chart", minW: 2, minH: 2, static: false, isDraggable: true, isResizable: true },
-  { w: 2, h: 2, x: 0, y: 5, i: "latest-news", static: false, isDraggable: true, isResizable: true },
-];
-
-const defaultBreakpoints = {
-  lg: professionalLgLayout,
-  md: professionalMdLayout,
-  sm: professionalSmLayout,
-  xs: professionalXsLayout,
-};
-
-const defaultTemplates: LayoutTemplate[] = [
-  {
-    id: "professional",
-    name: "Professional",
-    description: "Optimal layout for active traders",
-    layout: professionalLgLayout,
-    breakpoints: defaultBreakpoints,
-  },
-  {
-    id: "compact",
-    name: "Compact",
-    description: "Compact layout for smaller screens",
-    layout: professionalSmLayout,
-    breakpoints: {
-      lg: professionalSmLayout,
-      md: professionalSmLayout,
-      sm: professionalSmLayout,
-      xs: professionalXsLayout,
-    },
-  },
-  {
-    id: "analysis",
-    name: "Analysis",
-    description: "Chart-focused layout for technical analysis",
-    layout: [
-      { w: 12, h: 7, x: 0, y: 0, i: "chart", static: false, isDraggable: true, isResizable: true },
-      { w: 4, h: 6, x: 0, y: 7, i: "depth-chart", minW: 3, minH: 5, static: false, isDraggable: true, isResizable: true },
-      { w: 4, h: 6, x: 4, y: 7, i: "orderbook", static: false, isDraggable: true, isResizable: true },
-      { w: 4, h: 6, x: 8, y: 7, i: "recent-trades", static: false, isDraggable: true, isResizable: true },
-      { w: 8, h: 6, x: 0, y: 13, i: "order-manager", static: false, isDraggable: true, isResizable: true },
-      { w: 4, h: 6, x: 8, y: 13, i: "latest-news", static: false, isDraggable: true, isResizable: true },
-      { w: 4, h: 6, x: 0, y: 19, i: "order-placement", static: false, isDraggable: true, isResizable: true },
-    ],
-    breakpoints: {
-      lg: [
-        { w: 12, h: 7, x: 0, y: 0, i: "chart", static: false, isDraggable: true, isResizable: true },
-        { w: 4, h: 6, x: 0, y: 7, i: "depth-chart", minW: 3, minH: 5, static: false, isDraggable: true, isResizable: true },
-        { w: 4, h: 6, x: 4, y: 7, i: "orderbook", static: false, isDraggable: true, isResizable: true },
-        { w: 4, h: 6, x: 8, y: 7, i: "recent-trades", static: false, isDraggable: true, isResizable: true },
-        { w: 8, h: 6, x: 0, y: 13, i: "order-manager", static: false, isDraggable: true, isResizable: true },
-        { w: 4, h: 6, x: 8, y: 13, i: "latest-news", static: false, isDraggable: true, isResizable: true },
-        { w: 4, h: 6, x: 0, y: 19, i: "order-placement", static: false, isDraggable: true, isResizable: true },
-      ],
-      md: professionalMdLayout,
-      sm: professionalSmLayout,
-      xs: professionalXsLayout,
-    },
-  },
-];
 
 export const useLayoutStore = create<LayoutState>()(
   persist(
     (set, get) => ({
-      // Initial state
-      layout: professionalLgLayout,
-      breakpoints: defaultBreakpoints,
-      currentBreakpoint: "lg",
-
-      templates: defaultTemplates,
-      activeTemplate: "professional",
-
-      isDraggable: true,
-      isResizable: true,
-      isCompactVertical: true,
-      margin: [8, 8],
-      containerPadding: [8, 8],
-      rowHeight: 80,
-      cols: { lg: 12, md: 11, sm: 4, xs: 2 },
-
-      visibleWidgets: new Set([
-        "chart",
-        "orderbook",
-        "recent-trades",
-        "depth-chart",
-        "order-placement",
-        "order-manager",
-        "latest-news",
-      ]),
+      // Initial state using utility
+      ...getDefaultLayoutState(),
 
       // Actions
       updateLayout: (layout: LayoutItem[], breakpoint?: string) => {
-        const bp = breakpoint || get().currentBreakpoint;
-        set((state) => ({
-          layout: bp === state.currentBreakpoint ? layout : state.layout,
-          breakpoints: {
-            ...state.breakpoints,
-            [bp]: layout,
-          },
-        }));
+        const { currentBreakpoint, breakpoints: currentBreakpoints } = get();
+        const bp = breakpoint || currentBreakpoint;
+
+        set((state) => updateLayoutForBreakpoint(
+          currentBreakpoints,
+          state.layout,
+          layout,
+          bp,
+          currentBreakpoint
+        ));
       },
 
       updateBreakpoint: (breakpoint: string, layout: LayoutItem[]) => {
@@ -216,26 +109,23 @@ export const useLayoutStore = create<LayoutState>()(
       },
 
       setActiveTemplate: (templateId: string) => {
-        const template = defaultTemplates.find((t) => t.id === templateId);
+        const template = getTemplateById(templateId);
         if (template) {
+          const templateWidgets = new Set(template.layout.map(item => item.i));
+
           set({
             activeTemplate: templateId,
             layout: template.layout,
             breakpoints: template.breakpoints,
+            visibleWidgets: templateWidgets,
           });
         }
       },
 
       toggleWidget: (widgetId: string) => {
-        set((state) => {
-          const newVisibleWidgets = new Set(state.visibleWidgets);
-          if (newVisibleWidgets.has(widgetId)) {
-            newVisibleWidgets.delete(widgetId);
-          } else {
-            newVisibleWidgets.add(widgetId);
-          }
-          return { visibleWidgets: newVisibleWidgets };
-        });
+        set((state) => ({
+          visibleWidgets: toggleWidgetVisibility(state.visibleWidgets, widgetId)
+        }));
       },
 
       setLayoutSettings: (settings) => {
@@ -243,46 +133,26 @@ export const useLayoutStore = create<LayoutState>()(
       },
 
       resetToDefault: () => {
+        // Clear localStorage to ensure clean state
+        localStorage.removeItem('trading-layout-storage');
+
+        set(getDefaultLayoutState());
+      },
+
+      migrateToFullLayout: () => {
+        const defaultState = getDefaultLayoutState();
         set({
-          layout: professionalLgLayout,
-          breakpoints: defaultBreakpoints,
-          activeTemplate: "professional",
-          visibleWidgets: new Set([
-            "chart",
-            "orderbook",
-            "recent-trades",
-            "depth-chart",
-            "order-placement",
-            "order-manager",
-            "latest-news",
-          ]),
+          layout: defaultState.layout,
+          breakpoints: defaultState.breakpoints,
+          activeTemplate: defaultState.activeTemplate,
+          visibleWidgets: new Set(ALL_WIDGETS),
         });
       },
     }),
     {
       name: "trading-layout-storage",
-      // Only persist layout-related data
-      partialize: (state) => ({
-        layout: state.layout,
-        breakpoints: state.breakpoints,
-        activeTemplate: state.activeTemplate,
-        visibleWidgets: Array.from(state.visibleWidgets), // Convert Set to Array for persistence
-        isDraggable: state.isDraggable,
-        isResizable: state.isResizable,
-        isCompactVertical: state.isCompactVertical,
-      }),
-      // Transform Set back from Array on load
-      onRehydrateStorage: () => (state) => {
-        if (state && Array.isArray(state.visibleWidgets)) {
-          state.visibleWidgets = new Set(
-            state.visibleWidgets as unknown as string[]
-          );
-        }
-        // Always use defaultTemplates
-        if (state) {
-          state.templates = defaultTemplates;
-        }
-      },
+      partialize: serializeStateForPersistence,
+      onRehydrateStorage: () => deserializeStateFromPersistence,
     }
   )
-);
+); 

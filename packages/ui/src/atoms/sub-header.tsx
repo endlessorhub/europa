@@ -1,7 +1,8 @@
-import { Clock, Star } from "lucide-react"
+import { Star } from "lucide-react"
 import { Button } from "./button"
 import AssetSelector from "../trading/asset-selector"
 import AssetsOverview from "../trading/assets-overview"
+import { LayoutSettingsPopover } from "../layout/layout-settings-popover"
 import type { Asset } from "@europa/types"
 
 interface SubHeaderProps {
@@ -31,12 +32,8 @@ export function SubHeader({ selectedAsset, onAssetChange, instruments, isLoading
           <div className="flex items-center gap-2 mt-2 md:mt-0">
             <Button variant="ghost" size="sm" className="text-exchange-text-secondary">
               <Star className="h-4 w-4 mr-1" />
-              Favorite
             </Button>
-            <Button variant="ghost" size="sm" className="text-exchange-text-secondary">
-              <Clock className="h-4 w-4 mr-1" />
-              24h
-            </Button>
+            <LayoutSettingsPopover />
           </div>
         </div>
       </div>

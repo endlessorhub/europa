@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { Asset } from '@europa/types';
 import { alphaPointAPI } from '@/lib/alphapoint-api';
 import useAPInstruments from './use-ap-instruments';
@@ -13,90 +13,108 @@ export default function useAPTickersLevel1(): UseTickersReturn {
   const [tickers, setTickers] = useState<Asset[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const subscribedRef = useRef<Set<string>>(new Set());
+  const isActiveRef = useRef(true);
 
   // Get instruments
   const { instruments, isLoading: instrumentsLoading, error: instrumentsError } = useAPInstruments();
 
-  // Initialize basic assets from instruments
-  useEffect(() => {
-    if (instruments.length === 0) return;
-
-    const basicAssets: Asset[] = instruments.map((instrument) => ({
+  // Transform Level1 data to Asset format
+  const transformLevel1ToAsset = useCallback((instrument: any, level1Data: any): Asset => {
+    return {
       id: instrument.InstrumentId,
       baseAsset: instrument.Product1Symbol,
       quoteAsset: instrument.Product2Symbol,
       name: `${instrument.Product1Symbol}/${instrument.Product2Symbol}`,
-      price: 0,
-      priceChangePercent: 0,
-      priceChange24h: 0,
-      volume: 0,
-      turnover24h: 0,
-      high24h: 0,
-      low24h: 0,
-    }));
+      price: level1Data?.LastTradedPx || 0,
+      priceChangePercent: level1Data?.LastTradedPx && level1Data?.CurrentDayPxChange
+        ? parseFloat((level1Data.CurrentDayPxChange / level1Data.LastTradedPx * 100).toFixed(2))
+        : 0,
+      priceChange24h: level1Data?.CurrentDayPxChange || 0,
+      volume: level1Data?.CurrentDayVolume || 0,
+      turnover24h: level1Data?.Rolling24HrVolume && level1Data?.LastTradedPx
+        ? level1Data.Rolling24HrVolume * level1Data.LastTradedPx
+        : 0,
+      high24h: level1Data?.SessionHigh || 0,
+      low24h: level1Data?.SessionLow || 0,
+    };
+  }, []);
 
-    setTickers(basicAssets);
-  }, [instruments]);
+  // Fetch Level1 data for all instruments
+  const fetchAllLevel1Data = useCallback(async () => {
+    if (instruments.length === 0 || !isActiveRef.current) return;
 
-  // Subscribe to ticker data for each instrument
-  useEffect(() => {
-    if (instruments.length === 0) return;
+    setIsLoading(true);
+    setError(null);
 
-    instruments.forEach((instrument) => {
-      const instrumentKey = `${instrument.OMSId}-${instrument.InstrumentId}`;
-
-      // Skip if already subscribed
-      if (subscribedRef.current.has(instrumentKey)) return;
-
-      alphaPointAPI.subscribeLevel1(
-        {
-          OMSId: instrument.OMSId,
-          InstrumentId: instrument.InstrumentId,
-        },
-        (data: any) => {
-          const tickerData = data.ticker || data;
-
-          setTickers(prevTickers => {
-            const updatedTickers = prevTickers.map(ticker => {
-              if (ticker.id === instrument.InstrumentId) {
-                return {
-                  ...ticker,
-                  price: tickerData?.LastTradedPx || 0,
-                  priceChangePercent: tickerData ? parseFloat((tickerData.CurrentDayPxChange / tickerData.LastTradedPx * 100).toFixed(2)) : 0,
-                  priceChange24h: tickerData?.CurrentDayPxChange || 0,
-                  volume: tickerData?.CurrentDayVolume || 0,
-                  turnover24h: tickerData ? tickerData.Rolling24HrVolume * tickerData.LastTradedPx : 0,
-                  high24h: tickerData?.SessionHigh || 0,
-                  low24h: tickerData?.SessionLow || 0,
-                };
-              }
-              return ticker;
-            });
-            return updatedTickers;
-          });
-        }
-      );
-
-      subscribedRef.current.add(instrumentKey);
-    });
-
-    // Cleanup function
-    return () => {
-      instruments.forEach((instrument) => {
-        alphaPointAPI.unsubscribeLevel1({
+    try {
+      // Fetch Level1 data for all instruments in parallel
+      const level1Promises = instruments.map(async (instrument) => {
+        const result = await alphaPointAPI.getLevel1({
           OMSId: instrument.OMSId,
           InstrumentId: instrument.InstrumentId,
         });
-      });
-      subscribedRef.current.clear();
-    };
-  }, [instruments]);
 
-  // Check loading and error states
+        if (result.success) {
+          return transformLevel1ToAsset(instrument, result.data);
+        } else {
+          console.warn(`Failed to fetch Level1 for instrument ${instrument.InstrumentId}:`, result.error);
+          // Return basic asset structure if API call fails
+          return transformLevel1ToAsset(instrument, null);
+        }
+      });
+
+      const updatedTickers = await Promise.all(level1Promises);
+
+      if (isActiveRef.current) {
+        setTickers(updatedTickers);
+        setError(null);
+      }
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : 'Failed to fetch ticker data';
+      console.error('Error fetching Level1 data:', err);
+      if (isActiveRef.current) {
+        setError(errorMessage);
+      }
+    } finally {
+      if (isActiveRef.current) {
+        setIsLoading(false);
+      }
+    }
+  }, [instruments, transformLevel1ToAsset]);
+
+  // Initialize basic assets from instruments and fetch data once
   useEffect(() => {
-    setIsLoading(instrumentsLoading);
-    setError(instrumentsError);
+    if (instruments.length === 0) return;
+
+    // Fetch data immediately
+    fetchAllLevel1Data();
+
+    // Set up polling every 60 seconds
+    const pollInterval = setInterval(() => {
+      fetchAllLevel1Data();
+    }, 60000);
+
+    // Cleanup interval on unmount or when dependencies change
+    return () => {
+      clearInterval(pollInterval);
+    };
+  }, [instruments, fetchAllLevel1Data]);
+
+  // Handle component unmount
+  useEffect(() => {
+    return () => {
+      isActiveRef.current = false;
+    };
+  }, []);
+
+  // Handle instruments loading and error states
+  useEffect(() => {
+    if (instrumentsLoading) {
+      setIsLoading(true);
+    }
+    if (instrumentsError) {
+      setError(instrumentsError);
+    }
   }, [instrumentsLoading, instrumentsError]);
 
   return {
