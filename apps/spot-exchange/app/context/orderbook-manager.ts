@@ -1,6 +1,7 @@
 import { OrderbookEntry, Level2DataEntry, Side, OrderbookData } from "@europa/types";
 import { alphaPointAPI } from "@/lib/alphapoint-api";
 import { parseLevel2Data } from "@/lib/instrument-utils";
+import { mergeOrderbookData } from "@/lib/orderbook-utils";
 import { ALPHAPOINT_CONFIG } from "@/config/alphapoint-config";
 
 interface OrderbookState extends OrderbookData {
@@ -55,43 +56,7 @@ class OrderbookManager {
     return { asks, bids };
   }
 
-  // Merge incoming orderbook data with existing data
-  private mergeOrderbookData(
-    existingEntries: OrderbookEntry[],
-    newEntries: OrderbookEntry[],
-    side: Side,
-    maxSize: number = 50
-  ): OrderbookEntry[] {
-    if (newEntries.length === 0) {
-      return existingEntries.slice(0, maxSize);
-    }
 
-    const priceMap = new Map<number, OrderbookEntry>();
-
-    existingEntries.forEach(entry => {
-      priceMap.set(entry.price, entry);
-    });
-
-    newEntries.forEach(entry => {
-      if (entry.amount > 0) {
-        priceMap.set(entry.price, entry);
-      } else {
-        priceMap.delete(entry.price);
-      }
-    });
-
-    const result = Array.from(priceMap.values());
-    result.sort((a, b) => side === Side.BUY ? b.price - a.price : a.price - b.price);
-
-    const limitedResult = result.slice(0, maxSize);
-    let cumulative = 0;
-    limitedResult.forEach(entry => {
-      cumulative += entry.amount;
-      entry.total = cumulative;
-    });
-
-    return limitedResult;
-  }
 
   // Get or create orderbook state
   private getOrCreateState(instrumentId: number): OrderbookState {
@@ -155,8 +120,8 @@ class OrderbookManager {
           const { asks: initialAsks, bids: initialBids } = this.transformL2Data(level2Entries);
 
           this.updateState(instrumentId, {
-            asks: this.mergeOrderbookData([], initialAsks, Side.SELL, 50),
-            bids: this.mergeOrderbookData([], initialBids, Side.BUY, 50),
+            asks: mergeOrderbookData([], initialAsks, Side.SELL, 50),
+            bids: mergeOrderbookData([], initialBids, Side.BUY, 50),
             isInitialized: true,
             lastUpdate: Date.now(),
             error: null,
@@ -218,8 +183,8 @@ class OrderbookManager {
           const state = this.getOrCreateState(instrumentId);
 
           this.updateState(instrumentId, {
-            asks: this.mergeOrderbookData(state.asks, newAsks, Side.SELL, 50),
-            bids: this.mergeOrderbookData(state.bids, newBids, Side.BUY, 50),
+            asks: mergeOrderbookData(state.asks, newAsks, Side.SELL, 50),
+            bids: mergeOrderbookData(state.bids, newBids, Side.BUY, 50),
             lastUpdate: Date.now(),
           });
         }

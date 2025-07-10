@@ -24,7 +24,7 @@ export default function AssetsOverview({ selectedAsset, isLoading }: AssetsOverv
     } else if (num >= 1000) {
       return `${(num / 1000).toFixed(2)}K`
     }
-    return num.toString()
+    return num.toFixed(2)
   }
 
   const isPositiveChange = selectedAsset.priceChangePercent >= 0
@@ -62,7 +62,6 @@ export default function AssetsOverview({ selectedAsset, isLoading }: AssetsOverv
             {selectedAsset.priceChange24h && (
               <span className="ml-1 text-xs opacity-80">
                 ({isPositiveChange ? "+" : ""}{formatNumber(Math.abs(selectedAsset.priceChange24h), 2)})
-                {' '}{quoteAsset}
               </span>
             )}
           </div>
