@@ -2,25 +2,21 @@
 
 import { useEffect, useState, useMemo, useCallback } from "react"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../atoms/tabs"
-import type { OrderbookEntry } from "@europa/types"
-
-export interface OrderbookProps {
-  asks: OrderbookEntry[]
-  bids: OrderbookEntry[]
-}
+import { Side } from "@europa/types"
+import type { OrderbookEntry, OrderbookData } from "@europa/types"
 
 interface AggregatedEntry {
   price: number
   amount: number
   total: number
-  side: "buy" | "sell"
+  side: Side
   timestamp: number
 }
 
 export default function Orderbook({
   asks,
   bids
-}: OrderbookProps) {
+}: OrderbookData) {
   const [maxTotal, setMaxTotal] = useState(0)
   const [precision, setPrecision] = useState(2)
   const [aggregation, setAggregation] = useState(0.01)
@@ -29,12 +25,12 @@ export default function Orderbook({
   // Dynamic aggregation options based on current price levels
   const aggregationOptions = useMemo(() => {
     if (asks.length === 0 && bids.length === 0) return [0.01, 0.1, 1, 10]
-    
+
     const allPrices = [...asks, ...bids].map(entry => entry.price)
     const minPrice = Math.min(...allPrices)
     const maxPrice = Math.max(...allPrices)
     const priceRange = maxPrice - minPrice
-    
+
     // Generate appropriate aggregation levels
     const baseStep = Math.pow(10, Math.floor(Math.log10(priceRange / 100)))
     return [
@@ -46,14 +42,14 @@ export default function Orderbook({
   }, [asks, bids])
 
   // Aggregate orderbook entries by price levels
-  const aggregateEntries = useCallback((entries: OrderbookEntry[], side: "buy" | "sell") => {
+  const aggregateEntries = useCallback((entries: OrderbookEntry[], side: Side) => {
     if (entries.length === 0) return []
-    
+
     const aggregated = new Map<number, AggregatedEntry>()
-    
+
     entries.forEach(entry => {
       const aggregatedPrice = Math.floor(entry.price / aggregation) * aggregation
-      
+
       if (aggregated.has(aggregatedPrice)) {
         const existing = aggregated.get(aggregatedPrice)!
         existing.amount += entry.amount
@@ -67,32 +63,32 @@ export default function Orderbook({
         })
       }
     })
-    
+
     const result = Array.from(aggregated.values())
-    
+
     // Sort and calculate cumulative totals
-    result.sort((a, b) => side === "buy" ? b.price - a.price : a.price - b.price)
-    
+    result.sort((a, b) => side === Side.BUY ? b.price - a.price : a.price - b.price)
+
     let cumulative = 0
     result.forEach(entry => {
       cumulative += entry.amount
       entry.total = cumulative
     })
-    
+
     return result
   }, [aggregation])
 
-  const aggregatedAsks = useMemo(() => aggregateEntries(asks, "sell"), [asks, aggregateEntries])
-  const aggregatedBids = useMemo(() => aggregateEntries(bids, "buy"), [bids, aggregateEntries])
+  const aggregatedAsks = useMemo(() => aggregateEntries(asks, Side.SELL), [asks, aggregateEntries])
+  const aggregatedBids = useMemo(() => aggregateEntries(bids, Side.BUY), [bids, aggregateEntries])
 
   // Calculate bid/ask ratio
   const bidAskRatio = useMemo(() => {
     const totalBidVolume = aggregatedBids.reduce((sum, bid) => sum + bid.amount, 0)
     const totalAskVolume = aggregatedAsks.reduce((sum, ask) => sum + ask.amount, 0)
     const totalVolume = totalBidVolume + totalAskVolume
-    
+
     if (totalVolume === 0) return { bidRatio: 50, askRatio: 50 }
-    
+
     return {
       bidRatio: (totalBidVolume / totalVolume) * 100,
       askRatio: (totalAskVolume / totalVolume) * 100
@@ -119,9 +115,9 @@ export default function Orderbook({
 
   const renderOrderbookEntry = (entry: AggregatedEntry, type: "ask" | "bid", index: number) => {
     const percentage = maxTotal > 0 ? (entry.total / maxTotal) * 100 : 0
-    
+
     return (
-      <div 
+      <div
         key={`${type}-${entry.price}-${index}`}
         className="grid grid-cols-3 text-right py-0.5 text-sm relative transition-all duration-200 hover:bg-exchange-bg-light/50"
       >
@@ -144,15 +140,15 @@ export default function Orderbook({
 
   const renderSpread = () => {
     if (aggregatedAsks.length === 0 || aggregatedBids.length === 0) return null
-    
+
     const bestAsk = aggregatedAsks[0]?.price
     const bestBid = aggregatedBids[0]?.price
-    
+
     if (!bestAsk || !bestBid) return null
-    
+
     const spread = bestAsk - bestBid
     const spreadPercent = bestBid > 0 ? (spread / bestBid) * 100 : 0
-    
+
     return (
       <div className="py-2 text-center font-medium border-y border-exchange-border my-1">
         <span className="text-sm">
@@ -176,7 +172,7 @@ export default function Orderbook({
                 className={`px-2 py-1 text-xs rounded transition-colors ${aggregation === option
                   ? "bg-exchange-primary text-white"
                   : "text-exchange-text-secondary hover:text-exchange-text-primary hover:bg-exchange-bg-light"
-                }`}
+                  }`}
               >
                 {option >= 1 ? option.toString() : option.toFixed(2)}
               </button>
@@ -204,7 +200,7 @@ export default function Orderbook({
           <span className="text-xs text-exchange-red">Asks {bidAskRatio.askRatio.toFixed(1)}%</span>
         </div>
         <div className="h-2 bg-exchange-border rounded-full overflow-hidden">
-          <div 
+          <div
             className="h-full bg-exchange-green transition-all duration-300"
             style={{ width: `${bidAskRatio.bidRatio}%` }}
           />
@@ -214,20 +210,20 @@ export default function Orderbook({
       {/* Enhanced Tabs */}
       <Tabs value={selectedView} onValueChange={(value) => setSelectedView(value as any)} className="flex-1 flex flex-col">
         <TabsList className="w-full grid grid-cols-3 bg-exchange-bg-light rounded-none h-10">
-          <TabsTrigger 
-            value="both" 
+          <TabsTrigger
+            value="both"
             className="exchange-tab rounded-lg mx-1 h-8 text-xs font-medium transition-all duration-200 data-[state=active]:bg-exchange-primary data-[state=active]:text-white"
           >
             Book
           </TabsTrigger>
-          <TabsTrigger 
-            value="bids" 
+          <TabsTrigger
+            value="bids"
             className="exchange-tab rounded-lg mx-1 h-8 text-xs font-medium transition-all duration-200 data-[state=active]:bg-exchange-green data-[state=active]:text-white"
           >
             Bids
           </TabsTrigger>
-          <TabsTrigger 
-            value="asks" 
+          <TabsTrigger
+            value="asks"
             className="exchange-tab rounded-lg mx-1 h-8 text-xs font-medium transition-all duration-200 data-[state=active]:bg-exchange-red data-[state=active]:text-white"
           >
             Asks

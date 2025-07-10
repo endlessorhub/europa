@@ -1,6 +1,6 @@
 "use client"
 
-import { Trade } from "@europa/types"
+import { Trade, Side } from "@europa/types"
 
 export interface RecentTradesProps {
   trades: Trade[]
@@ -35,7 +35,7 @@ export default function RecentTrades({ trades }: RecentTradesProps) {
         <div className="flex-1 overflow-y-auto">
           {trades.map((trade: Trade) => (
             <div key={trade.id} className="grid grid-cols-3 text-sm px-3 py-1 border-b border-exchange-border">
-              <div className={trade.side === "buy" ? "text-exchange-green" : "text-exchange-red"}>
+              <div className={trade.side === Side.BUY ? "text-exchange-green" : "text-exchange-red"}>
                 {formatNumber(trade.price)}
               </div>
               <div className="text-right">{trade.amount}</div>

@@ -140,16 +140,16 @@ export function parseLevel2Data(wsMessage: AlphaPointWebSocketMessage): Level2Da
     const level2DataEntries: Level2DataEntry[] = [];
     level2Data.forEach((entry: any) => {
       const level2DataEntry: Level2DataEntry = {
-        MDUpdateId: entry[0],
-        NumberOfAccounts: entry[1],
-        ActionDateTime: entry[2] * 1000,
-        ActionType: entry[3],
-        LastTradePrice: entry[4],
-        NumberOfOrders: entry[5],
-        Price: entry[6],
-        ProductPairCode: entry[7],
-        Quantity: entry[8],
-        Side: entry[9],
+        mdUpdateId: entry[0],
+        numberOfAccounts: entry[1],
+        actionDateTime: entry[2] * 1000,
+        actionType: entry[3],
+        lastTradePrice: entry[4],
+        numberOfOrders: entry[5],
+        price: entry[6],
+        productPairCode: entry[7],
+        quantity: entry[8],
+        side: entry[9],
       };
       level2DataEntries.push(level2DataEntry);
     });

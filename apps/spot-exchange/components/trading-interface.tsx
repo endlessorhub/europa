@@ -42,8 +42,8 @@ export default function TradingInterface() {
   const { tickers, isLoading } = useAPTickersLevel1();
   const { connected, latency } = useAPWebsocketConnectionStatus();
   const assetLevel1 = useAPTickerLevel1(selectedAsset);
-  const [orderAsks, setOrderAsks] = useState<OrderbookEntry[]>([]);
-  const [orderBids, setOrderBids] = useState<OrderbookEntry[]>([]);
+  const [orderbookAsks, setOrderbookAsks] = useState<OrderbookEntry[]>([]);
+  const [orderbookBids, setOrderbookBids] = useState<OrderbookEntry[]>([]);
 
   useEffect(() => {
     // Set the first ticker as the selected asset if no asset is selected
@@ -62,10 +62,10 @@ export default function TradingInterface() {
 
   useEffect(() => {
     if (asks && asks.length > 0) {
-      setOrderAsks(asks);
+      setOrderbookAsks(asks);
     }
     if (bids && bids.length > 0) {
-      setOrderBids(bids);
+      setOrderbookBids(bids);
     }
   }, [asks, bids]);
 
@@ -101,7 +101,7 @@ export default function TradingInterface() {
               </div>
             }
           >
-            <Orderbook asks={orderAsks} bids={orderBids} />
+            <Orderbook asks={orderbookAsks} bids={orderbookBids} />
           </ClientOnly>
         </div>
       </div>
