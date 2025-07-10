@@ -1,0 +1,257 @@
+import { OrderbookEntry, Level2DataEntry, Side, OrderbookData } from "@europa/types";
+import { alphaPointAPI } from "@/lib/alphapoint-api";
+import { parseLevel2Data } from "@/lib/instrument-utils";
+import { mergeOrderbookData } from "@/lib/orderbook-utils";
+import { ALPHAPOINT_CONFIG } from "@/config/alphapoint-config";
+
+interface OrderbookState extends OrderbookData {
+  lastUpdate: number;
+  isInitialized: boolean;
+  error: string | null;
+}
+
+interface SubscriptionInfo {
+  count: number; // Reference count
+  unsubscribe?: () => Promise<void>;
+}
+
+class OrderbookManager {
+  private orderbookStates: Map<number, OrderbookState> = new Map();
+  private subscriptions: Map<number, SubscriptionInfo> = new Map();
+  private listeners: Map<number, Set<(state: OrderbookState) => void>> = new Map();
+  private snapshotPromises: Map<number, Promise<void>> = new Map();
+
+  // Transform AlphaPoint L2 data to our OrderbookEntry format
+  private transformL2Data(data: Level2DataEntry[]): OrderbookData {
+    const asks: OrderbookEntry[] = [];
+    const bids: OrderbookEntry[] = [];
+
+    if (!Array.isArray(data)) {
+      console.warn('Invalid Level2 data - expected array:', data);
+      return { asks, bids };
+    }
+
+    data.forEach((entry: Level2DataEntry) => {
+      const price = entry.price;
+      const quantity = entry.quantity;
+      const side = entry.side; // 0 = buy/bid, 1 = sell/ask
+
+      if (price > 0) {
+        const orderbookEntry: OrderbookEntry = {
+          price: Number(price),
+          amount: Number(quantity),
+          total: 0,
+          side: side === 0 ? Side.BUY : Side.SELL,
+          timestamp: Date.now(),
+        };
+
+        if (side === 1) {
+          asks.push(orderbookEntry);
+        } else if (side === 0) {
+          bids.push(orderbookEntry);
+        }
+      }
+    });
+
+    return { asks, bids };
+  }
+
+
+
+  // Get or create orderbook state
+  private getOrCreateState(instrumentId: number): OrderbookState {
+    if (!this.orderbookStates.has(instrumentId)) {
+      this.orderbookStates.set(instrumentId, {
+        asks: [],
+        bids: [],
+        lastUpdate: 0,
+        isInitialized: false,
+        error: null,
+      });
+    }
+    return this.orderbookStates.get(instrumentId)!;
+  }
+
+  // Update state and notify listeners
+  private updateState(instrumentId: number, updates: Partial<OrderbookState>) {
+    const state = this.getOrCreateState(instrumentId);
+    Object.assign(state, updates);
+
+    const listeners = this.listeners.get(instrumentId);
+    if (listeners) {
+      listeners.forEach(listener => listener(state));
+    }
+  }
+
+  // Get initial snapshot (with deduplication)
+  private async getInitialSnapshot(instrumentId: number): Promise<void> {
+    // Check if snapshot is already being fetched
+    if (this.snapshotPromises.has(instrumentId)) {
+      return this.snapshotPromises.get(instrumentId);
+    }
+
+    const { OMS_ID, DEFAULT_DEPTH } = ALPHAPOINT_CONFIG;
+
+    const snapshotPromise = (async () => {
+      try {
+        console.log("📸 Getting initial L2 snapshot for", instrumentId);
+
+        const response = await alphaPointAPI.getL2Snapshot({
+          OMSId: OMS_ID,
+          InstrumentId: instrumentId,
+          Depth: DEFAULT_DEPTH,
+        });
+
+        if (response.success && response.data) {
+          const snapshotData = Array.isArray(response.data) ? response.data : [];
+          const level2Entries: Level2DataEntry[] = snapshotData.map((entry: any[]) => ({
+            mdUpdateId: entry[0] || 0,
+            numberOfAccounts: entry[1] || 0,
+            actionDateTime: (entry[2] || 0) * 1000,
+            actionType: 0,
+            lastTradePrice: entry[4] || 0,
+            numberOfOrders: entry[5] || 0,
+            price: entry[6] || 0,
+            productPairCode: entry[7] || 0,
+            quantity: entry[8] || 0,
+            side: entry[9] || 0,
+          }));
+
+          const { asks: initialAsks, bids: initialBids } = this.transformL2Data(level2Entries);
+
+          this.updateState(instrumentId, {
+            asks: mergeOrderbookData([], initialAsks, Side.SELL, 50),
+            bids: mergeOrderbookData([], initialBids, Side.BUY, 50),
+            isInitialized: true,
+            lastUpdate: Date.now(),
+            error: null,
+          });
+        }
+      } catch (err) {
+        console.error("❌ Failed to get initial L2 snapshot:", err);
+        this.updateState(instrumentId, {
+          error: err instanceof Error ? err.message : "Snapshot error"
+        });
+      } finally {
+        // Remove the promise after completion
+        this.snapshotPromises.delete(instrumentId);
+      }
+    })();
+
+    this.snapshotPromises.set(instrumentId, snapshotPromise);
+    return snapshotPromise;
+  }
+
+  // Subscribe to orderbook updates
+  async subscribe(instrumentId: number, listener: (state: OrderbookState) => void): Promise<void> {
+    // Add listener
+    if (!this.listeners.has(instrumentId)) {
+      this.listeners.set(instrumentId, new Set());
+    }
+    this.listeners.get(instrumentId)!.add(listener);
+
+    // Get current state
+    const currentState = this.getOrCreateState(instrumentId);
+    listener(currentState); // Immediate callback with current state
+
+    // Check if already subscribed
+    const subscription = this.subscriptions.get(instrumentId);
+    if (subscription) {
+      subscription.count++;
+      return; // Already subscribed, just increment reference count
+    }
+
+    const { OMS_ID, DEFAULT_DEPTH } = ALPHAPOINT_CONFIG;
+
+    try {
+      console.log("📡 Creating new Level2 subscription for", instrumentId);
+
+      // Get initial snapshot if not initialized
+      if (!currentState.isInitialized) {
+        await this.getInitialSnapshot(instrumentId);
+      }
+
+      // Create WebSocket subscription
+      const response = await alphaPointAPI.subscribeL2({
+        OMSId: OMS_ID,
+        InstrumentId: instrumentId,
+        Depth: DEFAULT_DEPTH,
+      }, (wsMessage: any) => {
+        const level2Data: Level2DataEntry[] | null = parseLevel2Data(wsMessage);
+        if (level2Data && level2Data.length > 0) {
+          const { asks: newAsks, bids: newBids } = this.transformL2Data(level2Data);
+          const state = this.getOrCreateState(instrumentId);
+
+          this.updateState(instrumentId, {
+            asks: mergeOrderbookData(state.asks, newAsks, Side.SELL, 50),
+            bids: mergeOrderbookData(state.bids, newBids, Side.BUY, 50),
+            lastUpdate: Date.now(),
+          });
+        }
+      });
+
+      if (response.success) {
+        // Store subscription info
+        this.subscriptions.set(instrumentId, {
+          count: 1,
+          unsubscribe: async () => {
+            await alphaPointAPI.unsubscribeL2({
+              OMSId: OMS_ID,
+              InstrumentId: instrumentId,
+            });
+          }
+        });
+        console.log("✅ Level2 subscription created for", instrumentId);
+      } else {
+        throw new Error(response.error || "Subscription failed");
+      }
+    } catch (err) {
+      console.error("❌ Level2 subscription error:", err);
+      this.updateState(instrumentId, {
+        error: err instanceof Error ? err.message : "Subscription error"
+      });
+    }
+  }
+
+  // Unsubscribe from orderbook updates
+  async unsubscribe(instrumentId: number, listener: (state: OrderbookState) => void): Promise<void> {
+    // Remove listener
+    const listeners = this.listeners.get(instrumentId);
+    if (listeners) {
+      listeners.delete(listener);
+
+      // If no more listeners, clean up
+      if (listeners.size === 0) {
+        this.listeners.delete(instrumentId);
+      }
+    }
+
+    // Handle subscription reference counting
+    const subscription = this.subscriptions.get(instrumentId);
+    if (subscription) {
+      subscription.count--;
+
+      if (subscription.count <= 0) {
+        // No more references, actually unsubscribe
+        console.log("🔌 Unsubscribing from Level2 for", instrumentId);
+        if (subscription.unsubscribe) {
+          await subscription.unsubscribe();
+        }
+        this.subscriptions.delete(instrumentId);
+
+        // Clean up state if no listeners
+        if (!this.listeners.has(instrumentId)) {
+          this.orderbookStates.delete(instrumentId);
+        }
+      }
+    }
+  }
+
+  // Get current state without subscribing
+  getState(instrumentId: number): OrderbookState {
+    return this.getOrCreateState(instrumentId);
+  }
+}
+
+// Export singleton instance
+export const orderbookManager = new OrderbookManager(); 

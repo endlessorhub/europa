@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useCallback } from "react";
-import type { Trade, OrderbookStatus } from "@europa/types";
+import { Trade, OrderbookStatus, Side } from "@europa/types";
 import { alphaPointAPI } from "@/lib/alphapoint-api";
 import { ALPHAPOINT_CONFIG } from "@/config/alphapoint-config";
 import useIsClient from "./use-isclient";
@@ -28,7 +28,7 @@ export default function useAPSubscribeTrades(instrumentId: number) {
         id: trade[0],
         price: trade[3],
         amount: trade[2],
-        side: trade[8] === 0 ? "buy" : "sell",
+        side: trade[8] === 0 ? Side.BUY : Side.SELL,
         timestamp: trade[6],
       } as Trade;
     });

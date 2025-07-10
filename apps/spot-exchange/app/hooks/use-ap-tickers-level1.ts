@@ -89,10 +89,10 @@ export default function useAPTickersLevel1(): UseTickersReturn {
     // Fetch data immediately
     fetchAllLevel1Data();
 
-    // Set up polling every 60 seconds
+    // Set up polling every 5 minutes
     const pollInterval = setInterval(() => {
       fetchAllLevel1Data();
-    }, 60000);
+    }, 300000);
 
     // Cleanup interval on unmount or when dependencies change
     return () => {

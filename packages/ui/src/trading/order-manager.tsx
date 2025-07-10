@@ -3,14 +3,14 @@
 import { useState, useEffect } from "react"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../atoms/tabs"
 import { Button } from "../atoms/button"
-import type { Order } from "@europa/types"
+import { Order, Side } from "@europa/types"
 
 // Mock data for demonstration
 const mockOpenOrders: Order[] = [
   {
     id: "1",
     symbol: "btc-eur",
-    side: "buy",
+    side: Side.BUY,
     type: "limit",
     price: 50800.0,
     amount: 0.1,
@@ -21,7 +21,7 @@ const mockOpenOrders: Order[] = [
   {
     id: "2",
     symbol: "btc-eur",
-    side: "sell",
+    side: Side.SELL,
     type: "limit",
     price: 52000.0,
     amount: 0.05,
@@ -35,7 +35,7 @@ const mockOrderHistory: Order[] = [
   {
     id: "3",
     symbol: "eth-eur",
-    side: "buy",
+    side: Side.BUY,
     type: "limit",
     price: 2500.0,
     amount: 1,
@@ -46,7 +46,7 @@ const mockOrderHistory: Order[] = [
   {
     id: "4",
     symbol: "btc-eur",
-    side: "sell",
+    side: Side.SELL,
     type: "market",
     price: 51200.0,
     amount: 0.02,
@@ -57,7 +57,7 @@ const mockOrderHistory: Order[] = [
   {
     id: "5",
     symbol: "sol-eur",
-    side: "buy",
+    side: Side.BUY,
     type: "limit",
     price: 140.0,
     amount: 5,
@@ -171,9 +171,8 @@ export default function OrderManager() {
                     <td className="px-3 py-2 text-sm">{order.symbol.toUpperCase().replace("-", "/")}</td>
                     <td className="px-3 py-2 text-sm capitalize">{order.type}</td>
                     <td
-                      className={`px-3 py-2 text-sm capitalize ${
-                        order.side === "buy" ? "text-exchange-green" : "text-exchange-red"
-                      }`}
+                      className={`px-3 py-2 text-sm capitalize ${order.side === Side.BUY ? "text-exchange-green" : "text-exchange-red"
+                        }`}
                     >
                       {order.side}
                     </td>
@@ -227,9 +226,8 @@ export default function OrderManager() {
                     <td className="px-3 py-2 text-sm">{order.symbol.toUpperCase().replace("-", "/")}</td>
                     <td className="px-3 py-2 text-sm capitalize">{order.type}</td>
                     <td
-                      className={`px-3 py-2 text-sm capitalize ${
-                        order.side === "buy" ? "text-exchange-green" : "text-exchange-red"
-                      }`}
+                      className={`px-3 py-2 text-sm capitalize ${order.side === Side.BUY ? "text-exchange-green" : "text-exchange-red"
+                        }`}
                     >
                       {order.side}
                     </td>
@@ -237,13 +235,12 @@ export default function OrderManager() {
                     <td className="px-3 py-2 text-sm text-right">{formatNumber(order.amount, 6)}</td>
                     <td className="px-3 py-2 text-sm text-right capitalize">
                       <span
-                        className={`px-2 py-1 rounded-full text-xs ${
-                          order.status === "filled"
-                            ? "bg-exchange-green/20 text-exchange-green"
-                            : order.status === "canceled"
-                              ? "bg-gray-500/20 text-gray-400"
-                              : "bg-yellow-500/20 text-yellow-500"
-                        }`}
+                        className={`px-2 py-1 rounded-full text-xs ${order.status === "filled"
+                          ? "bg-exchange-green/20 text-exchange-green"
+                          : order.status === "canceled"
+                            ? "bg-gray-500/20 text-gray-400"
+                            : "bg-yellow-500/20 text-yellow-500"
+                          }`}
                       >
                         {order.status}
                       </span>
@@ -284,9 +281,8 @@ export default function OrderManager() {
                       <td className="px-3 py-2 text-sm">{formatDate(order.timestamp)}</td>
                       <td className="px-3 py-2 text-sm">{order.symbol.toUpperCase().replace("-", "/")}</td>
                       <td
-                        className={`px-3 py-2 text-sm capitalize ${
-                          order.side === "buy" ? "text-exchange-green" : "text-exchange-red"
-                        }`}
+                        className={`px-3 py-2 text-sm capitalize ${order.side === Side.BUY ? "text-exchange-green" : "text-exchange-red"
+                          }`}
                       >
                         {order.side}
                       </td>

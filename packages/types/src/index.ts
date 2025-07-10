@@ -1,4 +1,15 @@
 // Common types used across the monorepo
+
+export enum Side {
+  BUY = "buy",
+  SELL = "sell"
+}
+
+export interface OrderbookData {
+  asks: OrderbookEntry[]
+  bids: OrderbookEntry[]
+}
+
 export interface Asset {
   id: number
   baseAsset: string
@@ -17,7 +28,7 @@ export interface OrderbookEntry {
   price: number
   amount: number
   total: number
-  side: "buy" | "sell"
+  side: Side
   timestamp: number
 }
 
@@ -25,14 +36,14 @@ export interface Trade {
   id: number
   price: number
   amount: number
-  side: "buy" | "sell"
+  side: Side
   timestamp: number
 }
 
 export interface Order {
   id: string
   symbol: string
-  side: "buy" | "sell"
+  side: Side
   type: "limit" | "market"
   price: number
   amount: number
@@ -143,4 +154,17 @@ export interface AlphaPointWebSocketMessage {
   i: number;        // Message sequence/ID
   n: string;        // Event name (e.g., 'Level1UpdateEvent')
   o: string;        // JSON payload as string
+}
+
+export interface Level2DataEntry {
+  mdUpdateId: number;
+  numberOfAccounts: number;
+  actionDateTime: number;
+  actionType: number;
+  lastTradePrice: number;
+  numberOfOrders: number;
+  price: number;
+  productPairCode: number;
+  quantity: number;
+  side: number;
 }
