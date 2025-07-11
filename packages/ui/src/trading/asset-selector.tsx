@@ -15,15 +15,10 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "../atoms/popover"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem, DropdownMenuTrigger
-} from "../atoms/dropdown-menu"
 import { CryptoIcon } from "../icons/CryptoIcon"
 import type { Asset } from "@europa/types"
 
-type SortOption = "name" | "price" | "priceChange" | "volume"
+type SortOption = "price" | "priceChange"
 type SortDirection = "asc" | "desc"
 
 interface AssetSelectorProps {
@@ -39,7 +34,7 @@ export default function AssetSelector({
 }: AssetSelectorProps) {
   const [open, setOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState("")
-  const [sortBy, setSortBy] = useState<SortOption>("name")
+  const [sortBy, setSortBy] = useState<SortOption>("price")
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc")
 
   const toggleSortDirection = () => {
@@ -60,7 +55,7 @@ export default function AssetSelector({
   const sortedAssets = useMemo(() => {
     return [...assets]
       .filter((asset) => {
-        if (!searchQuery || searchQuery.length < 3) {
+        if (!searchQuery) {
           return true
         }
         const query = searchQuery.toLowerCase().trim()
@@ -72,17 +67,11 @@ export default function AssetSelector({
       .sort((a, b) => {
         let comparison = 0
         switch (sortBy) {
-          case "name":
-            comparison = a.name.localeCompare(b.name)
-            break
           case "price":
             comparison = a.price - b.price
             break
           case "priceChange":
             comparison = a.priceChangePercent - b.priceChangePercent
-            break
-          case "volume":
-            comparison = a.volume - b.volume
             break
         }
         return sortDirection === "asc" ? comparison : -comparison
@@ -94,17 +83,6 @@ export default function AssetSelector({
       minimumFractionDigits: decimals,
       maximumFractionDigits: decimals,
     })
-  }
-
-  const formatVolume = (volume: number) => {
-    if (volume >= 1000000000) {
-      return `${(volume / 1000000000).toFixed(2)}B`
-    } else if (volume >= 1000000) {
-      return `${(volume / 1000000).toFixed(2)}M`
-    } else if (volume >= 1000) {
-      return `${(volume / 1000).toFixed(2)}K`
-    }
-    return volume.toFixed(2)
   }
 
   return (
@@ -126,7 +104,7 @@ export default function AssetSelector({
             <ChevronDown className="h-4 w-4 opacity-50" />
           </Button>
         </PopoverTrigger>
-        <PopoverContent className="w-[350px] p-0 bg-exchange-bg-lighter border-exchange-border">
+        <PopoverContent className="w-[400px] p-0 bg-exchange-bg-lighter border-exchange-border">
           <Command className="bg-transparent" shouldFilter={false}>
             <div className="flex items-center border-b border-exchange-border px-3 py-2">
               <CommandInput
@@ -137,37 +115,29 @@ export default function AssetSelector({
               />
             </div>
 
-            <div className="flex items-center justify-between border-b border-exchange-border px-3 py-1 text-xs text-exchange-text-secondary">
-              <div className="flex-1">Asset</div>
-              <div className="flex items-center justify-end space-x-4">
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="sm" className="h-6 px-1">
-                      <span className="mr-1">Sort by</span>
-                      {sortDirection === "asc" ? <SortAsc className="h-3 w-3" /> : <SortDesc className="h-3 w-3" />}
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="bg-exchange-bg-lighter border-exchange-border">
-                    <DropdownMenuItem
-                      onClick={() => handleSortChange("name")}
-                      className={sortBy === "name" ? "text-exchange-primary" : ""}
-                    >
-                      Name
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      onClick={() => handleSortChange("price")}
-                      className={sortBy === "price" ? "text-exchange-primary" : ""}
-                    >
-                      Price
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      onClick={() => handleSortChange("priceChange")}
-                      className={sortBy === "priceChange" ? "text-exchange-primary" : ""}
-                    >
-                      24h Change
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
+            <div className="flex items-center justify-between border-b border-exchange-border px-3 py-2 text-xs text-exchange-text-secondary bg-exchange-bg-lighter/50">
+              <div className="flex-1 font-medium">Asset</div>
+              <div className="flex items-center space-x-4">
+                <button
+                  onClick={() => handleSortChange("price")}
+                  className={`flex items-center gap-1 hover:text-exchange-text-primary transition-colors cursor-pointer font-medium ${sortBy === "price" ? "text-exchange-primary" : ""
+                    }`}
+                >
+                  Price
+                  {sortBy === "price" && (
+                    sortDirection === "asc" ? <SortAsc className="h-3 w-3" /> : <SortDesc className="h-3 w-3" />
+                  )}
+                </button>
+                <button
+                  onClick={() => handleSortChange("priceChange")}
+                  className={`flex items-center gap-1 hover:text-exchange-text-primary transition-colors cursor-pointer font-medium ${sortBy === "priceChange" ? "text-exchange-primary" : ""
+                    }`}
+                >
+                  24h Change
+                  {sortBy === "priceChange" && (
+                    sortDirection === "asc" ? <SortAsc className="h-3 w-3" /> : <SortDesc className="h-3 w-3" />
+                  )}
+                </button>
               </div>
             </div>
 
@@ -184,8 +154,8 @@ export default function AssetSelector({
                     className={`hover:bg-exchange-bg-lightest ${selectedAsset.id === asset.id ? "selected-asset" : ""
                       }`}
                   >
-                    <div className="flex items-center justify-between w-full">
-                      <div className="flex items-center">
+                    <div className="flex items-center justify-between w-full py-1">
+                      <div className="flex items-center flex-1">
                         <CryptoIcon
                           symbol={asset.baseAsset}
                           size={20}
@@ -195,14 +165,12 @@ export default function AssetSelector({
                         <span className="text-exchange-text-secondary ml-1">/{asset.quoteAsset}</span>
                       </div>
                       <div className="flex items-center space-x-4">
-                        <div className="text-right">
-                          <div className="text-xs text-exchange-text-secondary">Price</div>
-                          <div className="text-sm">{formatNumber(asset.price)}</div>
+                        <div className="text-right w-[100px]">
+                          <div className="text-sm font-medium">{formatNumber(asset.price)}</div>
                         </div>
-                        <div className="text-right">
-                          <div className="text-xs text-exchange-text-secondary">24h Change</div>
+                        <div className="text-right w-[70px]">
                           <div
-                            className={`text-xs ${asset.priceChangePercent >= 0 ? "text-exchange-green" : "text-exchange-red"
+                            className={`text-xs font-medium ${asset.priceChangePercent >= 0 ? "text-exchange-green" : "text-exchange-red"
                               }`}
                           >
                             {asset.priceChangePercent >= 0 ? "+" : ""}

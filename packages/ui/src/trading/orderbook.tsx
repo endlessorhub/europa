@@ -125,8 +125,7 @@ export default function Orderbook({
           className={`absolute top-0 bottom-0 transition-all duration-300 ${type === "ask" ? "bg-exchange-red/10" : "bg-exchange-green/10"}`}
           style={{
             width: `${percentage}%`,
-            right: type === "ask" ? 0 : "auto",
-            left: type === "bid" ? 0 : "auto",
+            right: 0
           }}
         />
         <div className={`relative z-10 ${type === "ask" ? "text-exchange-red" : "text-exchange-green"}`}>
