@@ -2,6 +2,9 @@
 
 import { useEffect, useState, useMemo, useCallback } from "react"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../atoms/tabs"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "../atoms/dropdown-menu"
+import { Button } from "../atoms/button"
+import { ChevronDown, BookOpen, TrendingUp, TrendingDown } from "lucide-react"
 import { Side } from "@europa/types"
 import type { OrderbookEntry, OrderbookData } from "@europa/types"
 
@@ -13,12 +16,19 @@ interface AggregatedEntry {
   timestamp: number
 }
 
+interface OrderbookProps extends OrderbookData {
+  lastTradedPrice?: number
+  previousTradedPrice?: number
+}
+
 export default function Orderbook({
   asks,
-  bids
-}: OrderbookData) {
+  bids,
+  lastTradedPrice,
+  previousTradedPrice
+}: OrderbookProps) {
   const [maxTotal, setMaxTotal] = useState(0)
-  const [precision, setPrecision] = useState(2)
+  const [maxAmount, setMaxAmount] = useState(0)
   const [aggregation, setAggregation] = useState(0.01)
   const [selectedView, setSelectedView] = useState<"both" | "bids" | "asks">("both")
 
@@ -27,17 +37,20 @@ export default function Orderbook({
     if (asks.length === 0 && bids.length === 0) return [0.01, 0.1, 1, 10]
 
     const allPrices = [...asks, ...bids].map(entry => entry.price)
-    const minPrice = Math.min(...allPrices)
-    const maxPrice = Math.max(...allPrices)
-    const priceRange = maxPrice - minPrice
+    const avgPrice = allPrices.reduce((sum, price) => sum + price, 0) / allPrices.length
 
-    // Generate appropriate aggregation levels
-    const baseStep = Math.pow(10, Math.floor(Math.log10(priceRange / 100)))
+    // Dynamic precision based on price level (like Bitcoin 2dp for lowest level)
+    let baseStep = 0.01
+    if (avgPrice >= 10000) baseStep = 1      // Bitcoin level
+    else if (avgPrice >= 1000) baseStep = 0.1
+    else if (avgPrice >= 100) baseStep = 0.01
+    else baseStep = 0.001
+
     return [
-      baseStep * 0.1,
       baseStep,
       baseStep * 10,
-      baseStep * 100
+      baseStep * 100,
+      baseStep * 1000
     ].filter(step => step > 0)
   }, [asks, bids])
 
@@ -96,15 +109,20 @@ export default function Orderbook({
   }, [aggregatedBids, aggregatedAsks])
 
   useEffect(() => {
-    const askMax = aggregatedAsks.length > 0 ? Math.max(...aggregatedAsks.map(a => a.total)) : 0
-    const bidMax = aggregatedBids.length > 0 ? Math.max(...aggregatedBids.map(b => b.total)) : 0
-    setMaxTotal(Math.max(askMax, bidMax))
+    const askMaxTotal = aggregatedAsks.length > 0 ? Math.max(...aggregatedAsks.map(a => a.total)) : 0
+    const bidMaxTotal = aggregatedBids.length > 0 ? Math.max(...aggregatedBids.map(b => b.total)) : 0
+    setMaxTotal(Math.max(askMaxTotal, bidMaxTotal))
+
+    const askMaxAmount = aggregatedAsks.length > 0 ? Math.max(...aggregatedAsks.map(a => a.amount)) : 0
+    const bidMaxAmount = aggregatedBids.length > 0 ? Math.max(...aggregatedBids.map(b => b.amount)) : 0
+    setMaxAmount(Math.max(askMaxAmount, bidMaxAmount))
   }, [aggregatedAsks, aggregatedBids])
 
-  const formatNumber = (num: number, decimals = precision) => {
+  const formatNumber = (num: number, decimals?: number) => {
+    const precision = decimals ?? (aggregation >= 1 ? 0 : aggregation >= 0.1 ? 1 : aggregation >= 0.01 ? 2 : 3)
     return num.toLocaleString("en-US", {
-      minimumFractionDigits: decimals,
-      maximumFractionDigits: decimals,
+      minimumFractionDigits: precision,
+      maximumFractionDigits: precision,
     })
   }
 
@@ -114,25 +132,37 @@ export default function Orderbook({
   }
 
   const renderOrderbookEntry = (entry: AggregatedEntry, type: "ask" | "bid", index: number) => {
-    const percentage = maxTotal > 0 ? (entry.total / maxTotal) * 100 : 0
+    const totalPercentage = maxTotal > 0 ? (entry.total / maxTotal) * 100 : 0
+    const amountPercentage = maxAmount > 0 ? (entry.amount / maxAmount) * 100 : 0
 
     return (
       <div
         key={`${type}-${entry.price}-${index}`}
-        className="grid grid-cols-3 text-right py-0.5 text-sm relative transition-all duration-200 hover:bg-exchange-bg-light/50"
+        className="grid grid-cols-3 text-right py-0.5 text-xs relative transition-all duration-200 hover:bg-exchange-bg-light/50"
       >
+        {/* Two background bars */}
         <div
-          className={`absolute top-0 bottom-0 transition-all duration-300 ${type === "ask" ? "bg-exchange-red/10" : "bg-exchange-green/10"}`}
+          className={`absolute top-0 bottom-0 transition-all duration-300 ${
+            type === "ask" ? "bg-exchange-red/8" : "bg-exchange-green/8"
+          }`}
           style={{
-            width: `${percentage}%`,
-            right: type === "ask" ? 0 : "auto",
-            left: type === "bid" ? 0 : "auto",
+            width: `${totalPercentage}%`,
+            right: 0
           }}
         />
-        <div className={`relative z-10 ${type === "ask" ? "text-exchange-red" : "text-exchange-green"}`}>
+        <div
+          className={`absolute top-0 bottom-0 transition-all duration-300 ${
+            type === "ask" ? "bg-exchange-red/15" : "bg-exchange-green/15"
+          }`}
+          style={{
+            width: `${amountPercentage}%`,
+            right: 0
+          }}
+        />
+        <div className={`relative z-10 ${type === "ask" ? "text-exchange-red" : "text-exchange-green"} font-medium`}>
           {formatPrice(entry.price)}
         </div>
-        <div className="relative z-10">{formatNumber(entry.amount, 4)}</div>
+        <div className="relative z-10 text-exchange-text-primary">{formatNumber(entry.amount, 4)}</div>
         <div className="relative z-10 text-exchange-text-secondary">{formatNumber(entry.total, 4)}</div>
       </div>
     )
@@ -149,11 +179,21 @@ export default function Orderbook({
     const spread = bestAsk - bestBid
     const spreadPercent = bestBid > 0 ? (spread / bestBid) * 100 : 0
 
+    // Determine if last trade was up or down
+    const isLastTradeUp = lastTradedPrice && previousTradedPrice ? lastTradedPrice > previousTradedPrice : true
+
     return (
-      <div className="py-2 text-center font-medium border-y border-exchange-border my-1">
-        <span className="text-sm">
-          Spread: {formatPrice(spread)} ({spreadPercent.toFixed(2)}%)
-        </span>
+      <div className="py-2 px-3 bg-exchange-bg-light/30 border-y border-exchange-border/50">
+        <div className="flex items-center justify-between text-xs">
+          <div className="text-exchange-text-secondary">
+            {formatPrice(spread)} ({spreadPercent.toFixed(2)}%)
+          </div>
+          {lastTradedPrice && (
+            <div className={`font-medium ${isLastTradeUp ? "text-exchange-green" : "text-exchange-red"}`}>
+              {formatPrice(lastTradedPrice)}
+            </div>
+          )}
+        </div>
       </div>
     )
   }
@@ -162,75 +202,55 @@ export default function Orderbook({
     <div className="h-full flex flex-col">
       {/* Controls */}
       <div className="flex items-center justify-between px-3 py-2 border-b border-exchange-border">
-        <div className="flex items-center gap-2">
-          <span className="text-xs text-exchange-text-secondary">Aggregation:</span>
-          <div className="flex items-center gap-1">
-            {aggregationOptions.map(option => (
-              <button
-                key={option}
-                onClick={() => setAggregation(option)}
-                className={`px-2 py-1 text-xs rounded transition-colors ${aggregation === option
-                  ? "bg-exchange-primary text-white"
-                  : "text-exchange-text-secondary hover:text-exchange-text-primary hover:bg-exchange-bg-light"
-                  }`}
+        <div className="flex items-center gap-3">
+          {/* Icons and Aggregation */}
+          <Tabs value={selectedView} onValueChange={(value) => setSelectedView(value as any)}>
+            <TabsList className="grid grid-cols-3 bg-exchange-bg-light rounded h-7 p-0.5">
+              <TabsTrigger
+                value="both"
+                className="h-6 w-6 p-0 data-[state=active]:bg-exchange-primary"
               >
-                {option >= 1 ? option.toString() : option.toFixed(2)}
-              </button>
-            ))}
-          </div>
-        </div>
-        <div className="flex items-center gap-1">
-          <span className="text-xs text-exchange-text-secondary">Precision:</span>
-          {[0, 1, 2, 3].map(p => (
-            <button
-              key={p}
-              onClick={() => setPrecision(p)}
-              className={`px-1 text-xs transition-colors ${precision === p ? "text-exchange-primary" : "text-exchange-text-secondary hover:text-exchange-text-primary"}`}
-            >
-              {p}
-            </button>
-          ))}
+                <BookOpen className="h-3 w-3" />
+              </TabsTrigger>
+              <TabsTrigger
+                value="bids"
+                className="h-6 w-6 p-0 data-[state=active]:bg-exchange-green"
+              >
+                <TrendingUp className="h-3 w-3" />
+              </TabsTrigger>
+              <TabsTrigger
+                value="asks"
+                className="h-6 w-6 p-0 data-[state=active]:bg-exchange-red"
+              >
+                <TrendingDown className="h-3 w-3" />
+              </TabsTrigger>
+            </TabsList>
+          </Tabs>
+
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="sm" className="h-7 px-2 text-xs">
+                {aggregation >= 1 ? aggregation.toString() : aggregation.toFixed(aggregation >= 0.1 ? 1 : aggregation >= 0.01 ? 2 : 3)}
+                <ChevronDown className="h-3 w-3 ml-1" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="bg-exchange-bg-lighter border-exchange-border">
+              {aggregationOptions.map(option => (
+                <DropdownMenuItem
+                  key={option}
+                  onClick={() => setAggregation(option)}
+                  className={`text-xs ${aggregation === option ? "text-exchange-primary bg-exchange-primary/10" : ""}`}
+                >
+                  {option >= 1 ? option.toString() : option.toFixed(option >= 0.1 ? 1 : option >= 0.01 ? 2 : 3)}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
 
-      {/* Bid/Ask Ratio Bar */}
-      <div className="px-3 py-2 border-b border-exchange-border">
-        <div className="flex items-center justify-between mb-1">
-          <span className="text-xs text-exchange-green">Bids {bidAskRatio.bidRatio.toFixed(1)}%</span>
-          <span className="text-xs text-exchange-red">Asks {bidAskRatio.askRatio.toFixed(1)}%</span>
-        </div>
-        <div className="h-2 bg-exchange-border rounded-full overflow-hidden">
-          <div
-            className="h-full bg-exchange-green transition-all duration-300"
-            style={{ width: `${bidAskRatio.bidRatio}%` }}
-          />
-        </div>
-      </div>
-
-      {/* Enhanced Tabs */}
       <Tabs value={selectedView} onValueChange={(value) => setSelectedView(value as any)} className="flex-1 flex flex-col">
-        <TabsList className="w-full grid grid-cols-3 bg-exchange-bg-light rounded-none h-10">
-          <TabsTrigger
-            value="both"
-            className="exchange-tab rounded-lg mx-1 h-8 text-xs font-medium transition-all duration-200 data-[state=active]:bg-exchange-primary data-[state=active]:text-white"
-          >
-            Book
-          </TabsTrigger>
-          <TabsTrigger
-            value="bids"
-            className="exchange-tab rounded-lg mx-1 h-8 text-xs font-medium transition-all duration-200 data-[state=active]:bg-exchange-green data-[state=active]:text-white"
-          >
-            Bids
-          </TabsTrigger>
-          <TabsTrigger
-            value="asks"
-            className="exchange-tab rounded-lg mx-1 h-8 text-xs font-medium transition-all duration-200 data-[state=active]:bg-exchange-red data-[state=active]:text-white"
-          >
-            Asks
-          </TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="both" className="px-3 flex-1 flex flex-col">
+        <TabsContent value="both" className="px-3 flex-1 flex flex-col mt-0">
           <div className="grid grid-cols-3 text-right py-2 text-xs font-medium text-exchange-text-secondary border-b border-exchange-border">
             <div>Price</div>
             <div>Amount</div>
@@ -238,7 +258,7 @@ export default function Orderbook({
           </div>
 
           <div className="flex-1 overflow-y-auto scrollbar-thin overflow-x-hidden">
-            <div className="max-h-[120px] overflow-y-auto overflow-x-hidden">
+            <div className="max-h-[140px] overflow-y-auto overflow-x-hidden">
               {aggregatedAsks
                 .slice()
                 .reverse()
@@ -247,13 +267,13 @@ export default function Orderbook({
 
             {renderSpread()}
 
-            <div className="max-h-[120px] overflow-y-auto overflow-x-hidden">
+            <div className="max-h-[140px] overflow-y-auto overflow-x-hidden">
               {aggregatedBids.map((bid, index) => renderOrderbookEntry(bid, "bid", index))}
             </div>
           </div>
         </TabsContent>
 
-        <TabsContent value="bids" className="px-3 flex-1 flex flex-col">
+        <TabsContent value="bids" className="px-3 flex-1 flex flex-col mt-0">
           <div className="grid grid-cols-3 text-right py-2 text-xs font-medium text-exchange-text-secondary border-b border-exchange-border">
             <div>Price</div>
             <div>Amount</div>
@@ -265,7 +285,7 @@ export default function Orderbook({
           </div>
         </TabsContent>
 
-        <TabsContent value="asks" className="px-3 flex-1 flex flex-col">
+        <TabsContent value="asks" className="px-3 flex-1 flex flex-col mt-0">
           <div className="grid grid-cols-3 text-right py-2 text-xs font-medium text-exchange-text-secondary border-b border-exchange-border">
             <div>Price</div>
             <div>Amount</div>
@@ -277,6 +297,24 @@ export default function Orderbook({
           </div>
         </TabsContent>
       </Tabs>
+
+      {/* Bid/Ask Ratio Bar - Moved to bottom */}
+      <div className="px-3 py-2 border-t border-exchange-border">
+        <div className="flex items-center justify-between mb-1">
+          <span className="text-xs text-exchange-text-secondary">Buy {bidAskRatio.bidRatio.toFixed(1)}%</span>
+          <span className="text-xs text-exchange-text-secondary">Sell {bidAskRatio.askRatio.toFixed(1)}%</span>
+        </div>
+        <div className="h-2 bg-exchange-border rounded-full overflow-hidden flex">
+          <div
+            className="h-full bg-exchange-green transition-all duration-300"
+            style={{ width: `${bidAskRatio.bidRatio}%` }}
+          />
+          <div
+            className="h-full bg-exchange-red transition-all duration-300"
+            style={{ width: `${bidAskRatio.askRatio}%` }}
+          />
+        </div>
+      </div>
     </div>
   )
 }
